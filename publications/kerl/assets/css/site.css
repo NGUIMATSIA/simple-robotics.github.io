@@ -41,13 +41,11 @@ p { margin: 0 0 1em; }
 .aside { color: var(--ink-2); max-width: 64ch; border-left: 2px solid var(--kerl); padding: 2px 0 2px 18px; margin-top: 40px; }
 .caption, figcaption { font-size: 14.5px; line-height: 1.55; color: var(--muted); max-width: 72ch; text-wrap: pretty; }
 .topbar {
-  position: fixed; inset: 0 0 auto 0; z-index: 20;
+  position: sticky; top: 0; z-index: 20;
   background: color-mix(in srgb, var(--bg) 86%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px);
-  border-bottom: 1px solid transparent;
-  transform: translateY(-100%); transition: transform .3s ease, border-color .3s ease;
+  border-bottom: 1px solid var(--rule);
 }
-.topbar.is-on { transform: none; border-bottom-color: var(--rule); }
 .topbar-in { max-width: calc(var(--wide) + 2 * var(--pad)); margin: 0 auto; padding: 0 var(--pad); height: 56px; display: flex; align-items: center; justify-content: space-between; }
 .wordmark { font: 600 21px/1 var(--serif); color: var(--ink); text-decoration: none; }
 .topbar nav { display: flex; gap: 26px; }
@@ -219,6 +217,7 @@ details.abstract p { font-size: 16px; color: var(--ink-2); padding-bottom: 8px; 
   border: 1px solid var(--rule); background: var(--bg); color: var(--ink-2); font: 500 12.5px/1 var(--sans); cursor: pointer;
 }
 .bib-copy:hover { color: var(--ink); border-color: var(--ink-2); }
+.bib-copy[hidden] { display: none; }
 .footer { margin-top: var(--sec-gap); border-top: 1px solid var(--rule); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
 .footer-in { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; }
 .footer p { margin: 0; }

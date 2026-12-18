@@ -30,7 +30,7 @@
         : '<span class="btn is-soon">' + ic + esc(l.label) + ' <small>soon</small></span>';
     }).join('') + '<a class="btn" href="#cite"><span class="goal-mark" aria-hidden="true"></span>BibTeX</a>';
   }
-  if (C.bibtex && $('#bibtex')) $('#bibtex').textContent = C.bibtex;
+  if (C.bibtex && $('#bibtex')) { $('#bibtex').textContent = C.bibtex; if ($('#bib-copy')) $('#bib-copy').hidden = false; }
 
   var fr = $('#frontier');
   if (fr) {

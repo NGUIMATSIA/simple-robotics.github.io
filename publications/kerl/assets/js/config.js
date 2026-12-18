@@ -18,11 +18,5 @@ window.KERL_CONFIG = {
 
   show2B: true,
 
-  bibtex:
-"@inproceedings{nguimatsiatiofack2027kerl,\n" +
-"  title     = {What Goals Are Ahead? {Kerl}: Kernel Mean Embedding to Scale {RL}},\n" +
-"  author    = {Nguimatsia Tiofack, Franki and Le Hellard, Theotime and Schramm, Fabian and Carpentier, Justin},\n" +
-"  booktitle = {International Conference on Learning Representations (ICLR)},\n" +
-"  year      = {2027}\n" +
-"}"
+  bibtex: ""
 };
