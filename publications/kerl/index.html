@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Goals Are Ahead? Kerl: Kernel Mean Embedding to Scale RL</title>
+<meta name="description" content="Kerl trains a goal-conditioned critic to regress onto fixed random Fourier features of future goals. It scales with network depth and sets the state of the art on the hardest JaxGCRL tasks.">
+<meta property="og:title" content="What Goals Are Ahead? Kerl: Kernel Mean Embedding to Scale RL">
+<meta property="og:description" content="Fixed random Fourier targets and one squared error: a goal-conditioned RL method that scales with depth.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/video/teaser/humanoid_u_maze.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;500&display=swap">
+<link rel="preload" as="image" href="assets/video/teaser/humanoid_u_maze.webp" type="image/webp" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/site.css?v=de7ccdb0">
+<link rel="stylesheet" href="assets/css/charts.css?v=f7d981a9">
+</head>
+<body>
+<a class="skip" href="#abstract">Skip to content</a>
+
+<header class="topbar" id="topbar">
+  <div class="topbar-in">
+    <a class="wordmark" href="#hero">Kerl</a>
+    <nav aria-label="Sections">
+      <a href="#idea">Idea</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#depth">Depth</a>
+      <a href="#cite">Cite</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section id="hero" class="hero" data-view="grid">
+  <div class="hero-grid wrap-wide">
+    <div class="hero-text">
+      <h1 class="title">
+        <span class="title-q">What Goals Are Ahead?</span>
+        <span class="title-sub"><span class="kname">Kerl</span>: Kernel Mean Embedding to Scale&nbsp;RL</span>
+      </h1>
+      <div class="rff-band" aria-hidden="true"><canvas class="rff-canvas"></canvas></div>
+      <div class="byline">
+        <p class="authors" id="authors">
+          <span class="author">Franki Nguimatsia Tiofack</span>
+          <span class="author">Theotime Le Hellard</span>
+          <span class="author">Fabian Schramm</span>
+          <span class="author">Justin Carpentier</span>
+        </p>
+        <p class="affil" id="affil">Inria &amp; DI-ENS, PSL&nbsp;Research&nbsp;University, Paris, France</p>
+      </div>
+      <div class="links" id="links">
+        <a class="btn" href="#cite"><span class="goal-mark" aria-hidden="true"></span>BibTeX</a>
+      </div>
+    </div>
+    <div class="tgrid-wrap">
+    <div class="tview" role="group" aria-label="Teaser layout">
+      <button type="button" class="tview-btn" data-view="grid" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="2" y="2" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="16" y="2" width="6" height="6" rx="1"/><rect x="2" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/><rect x="16" y="9" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/></g></svg><span>Grid</span></button>
+      <button type="button" class="tview-btn" data-view="detail" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="3" width="15" height="13" rx="2"/><path d="M3 7v12a2 2 0 0 0 2 2h12"/><path d="M8 14l4-4 3 3 2-2 3 3" stroke-linecap="round"/></svg><span>Per env</span></button>
+    </div>
+    <div class="tgrid" id="tgrid">
+      <figure class="tcell" data-i="0" data-beh="[{&quot;k&quot;: &quot;humanoid_u_maze__climb&quot;, &quot;d&quot;: &quot;assets/video/teaser_multi&quot;, &quot;t&quot;: &quot;Climbs over the wall&quot;, &quot;lo&quot;: 4, &quot;hi&quot;: 64, &quot;vlo&quot;: &quot;falls&quot;, &quot;vhi&quot;: &quot;climbs over the wall&quot;, &quot;s&quot;: &quot;0.94×&quot;, &quot;v&quot;: &quot;5a87ee9e&quot;}]">
+        <figcaption class="tcell-name">Humanoid U-Maze</figcaption>
+        <div class="tcell-tabs"><span class="tcell-tab tcell-solo">Climbs over the wall</span></div>
+        <button class="pair-media tcell-media" type="button" aria-label="Open Humanoid U-Maze in the large view">
+          <img src="assets/video/teaser_multi/humanoid_u_maze__climb_sm.webp?v=5a87ee9e" width="960" height="480" alt="Humanoid U-Maze: depth 4 falls; depth 64 climbs over the wall." loading="lazy" decoding="async">
+          <video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-src="assets/video/teaser_multi/humanoid_u_maze__climb_sm.mp4?v=5a87ee9e"></video>
+        </button>
+        <p class="tcell-verbs sr-only"><span><b>4 layers</b>falls</span><span><b>64 layers</b>climbs over the wall</span></p>
+      </figure>
+      <figure class="tcell" data-i="1" data-beh="[{&quot;k&quot;: &quot;humanoid_big_maze__detour&quot;, &quot;d&quot;: &quot;assets/video/teaser_multi&quot;, &quot;t&quot;: &quot;Non-greedy detour&quot;, &quot;lo&quot;: 4, &quot;hi&quot;: 128, &quot;vlo&quot;: &quot;walks into the dead end, falls&quot;, &quot;vhi&quot;: &quot;backs off, detours around the block&quot;, &quot;s&quot;: &quot;1.4×&quot;, &quot;v&quot;: &quot;054361dd&quot;}]">
+        <figcaption class="tcell-name">Humanoid Big Maze</figcaption>
+        <div class="tcell-tabs"><span class="tcell-tab tcell-solo">Non-greedy detour</span></div>
+        <button class="pair-media tcell-media" type="button" aria-label="Open Humanoid Big Maze in the large view">
+          <img src="assets/video/teaser_multi/humanoid_big_maze__detour_sm.webp?v=054361dd" width="960" height="480" alt="Humanoid Big Maze: depth 4 walks into the dead end, falls; depth 128 backs off, detours around the block." loading="lazy" decoding="async">
+          <video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-src="assets/video/teaser_multi/humanoid_big_maze__detour_sm.mp4?v=054361dd"></video>
+        </button>
+        <p class="tcell-verbs sr-only"><span><b>4 layers</b>walks into the dead end, falls</span><span><b>128 layers</b>backs off, detours around the block</span></p>
+      </figure>
+      <figure class="tcell" data-i="2" data-beh="[{&quot;k&quot;: &quot;humanoid_hardest_maze__crossing&quot;, &quot;d&quot;: &quot;assets/video/teaser_multi&quot;, &quot;t&quot;: &quot;Crosses the maze&quot;, &quot;lo&quot;: 4, &quot;hi&quot;: 64, &quot;vlo&quot;: &quot;falls at the start&quot;, &quot;vhi&quot;: &quot;crosses the maze&quot;, &quot;s&quot;: &quot;1.5×&quot;, &quot;v&quot;: &quot;38ea1be0&quot;}, {&quot;k&quot;: &quot;humanoid_hardest_maze__getup&quot;, &quot;d&quot;: &quot;assets/video/teaser_multi&quot;, &quot;t&quot;: &quot;Gets back up&quot;, &quot;lo&quot;: 4, &quot;hi&quot;: 64, &quot;vlo&quot;: &quot;falls and stays down&quot;, &quot;vhi&quot;: &quot;falls, then gets back up&quot;, &quot;s&quot;: &quot;&quot;, &quot;v&quot;: &quot;f6746952&quot;}]">
+        <figcaption class="tcell-name">Humanoid Hardest Maze</figcaption>
+        <div class="tcell-tabs" role="group" aria-label="Humanoid Hardest Maze behaviours"><button type="button" class="tcell-tab" data-b="0" aria-pressed="true">Crosses the maze</button><button type="button" class="tcell-tab" data-b="1" aria-pressed="false">Gets back up</button></div>
+        <button class="pair-media tcell-media" type="button" aria-label="Open Humanoid Hardest Maze in the large view">
+          <img src="assets/video/teaser_multi/humanoid_hardest_maze__crossing_sm.webp?v=38ea1be0" width="960" height="480" alt="Humanoid Hardest Maze: depth 4 falls at the start; depth 64 crosses the maze." loading="lazy" decoding="async">
+          <video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-src="assets/video/teaser_multi/humanoid_hardest_maze__crossing_sm.mp4?v=38ea1be0"></video>
+        </button>
+        <p class="tcell-verbs sr-only"><span><b>4 layers</b>falls at the start</span><span><b>64 layers</b>crosses the maze</span></p>
+      </figure>
+      <figure class="tcell" data-i="3" data-beh="[{&quot;k&quot;: &quot;humanoid__sprint&quot;, &quot;d&quot;: &quot;assets/video/teaser_multi&quot;, &quot;t&quot;: &quot;Long sprint&quot;, &quot;lo&quot;: 4, &quot;hi&quot;: 64, &quot;vlo&quot;: &quot;falls&quot;, &quot;vhi&quot;: &quot;runs to the goal and stays&quot;, &quot;s&quot;: &quot;1.6×&quot;, &quot;v&quot;: &quot;6f76cba8&quot;}]">
+        <figcaption class="tcell-name">Humanoid</figcaption>
+        <div class="tcell-tabs"><span class="tcell-tab tcell-solo">Long sprint</span></div>
+        <button class="pair-media tcell-media" type="button" aria-label="Open Humanoid in the large view">
+          <img src="assets/video/teaser_multi/humanoid__sprint_sm.webp?v=6f76cba8" width="960" height="480" alt="Humanoid: depth 4 falls; depth 64 runs to the goal and stays." loading="lazy" decoding="async">
+          <video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-src="assets/video/teaser_multi/humanoid__sprint_sm.mp4?v=6f76cba8"></video>
+        </button>
+        <p class="tcell-verbs sr-only"><span><b>4 layers</b>falls</span><span><b>64 layers</b>runs to the goal and stays</span></p>
+      </figure>
+      <figure class="tcell" data-i="4" data-beh="[{&quot;k&quot;: &quot;ant_hardest_maze__crossing&quot;, &quot;d&quot;: &quot;assets/video/teaser_multi&quot;, &quot;t&quot;: &quot;Crosses the whole maze&quot;, &quot;lo&quot;: 4, &quot;hi&quot;: 64, &quot;vlo&quot;: &quot;never finds the way&quot;, &quot;vhi&quot;: &quot;crosses the whole maze&quot;, &quot;s&quot;: &quot;1.5×&quot;, &quot;v&quot;: &quot;46ea42a6&quot;}]">
+        <figcaption class="tcell-name">Ant Hardest Maze</figcaption>
+        <div class="tcell-tabs"><span class="tcell-tab tcell-solo">Crosses the whole maze</span></div>
+        <button class="pair-media tcell-media" type="button" aria-label="Open Ant Hardest Maze in the large view">
+          <img src="assets/video/teaser_multi/ant_hardest_maze__crossing_sm.webp?v=46ea42a6" width="960" height="480" alt="Ant Hardest Maze: depth 4 never finds the way; depth 64 crosses the whole maze." loading="lazy" decoding="async">
+          <video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-src="assets/video/teaser_multi/ant_hardest_maze__crossing_sm.mp4?v=46ea42a6"></video>
+        </button>
+        <p class="tcell-verbs sr-only"><span><b>4 layers</b>never finds the way</span><span><b>64 layers</b>crosses the whole maze</span></p>
+      </figure>
+      <figure class="tcell" data-i="5" data-beh="[{&quot;k&quot;: &quot;arm_binpick_hard__carry&quot;, &quot;d&quot;: &quot;assets/video/teaser_multi&quot;, &quot;t&quot;: &quot;Grasp and carry&quot;, &quot;lo&quot;: 4, &quot;hi&quot;: 64, &quot;vlo&quot;: &quot;knocks the cube out of the bin&quot;, &quot;vhi&quot;: &quot;picks it up and places it&quot;, &quot;s&quot;: &quot;0.5×&quot;, &quot;v&quot;: &quot;9676855f&quot;}, {&quot;k&quot;: &quot;arm_binpick_hard__bat&quot;, &quot;d&quot;: &quot;assets/video/teaser_multi&quot;, &quot;t&quot;: &quot;One-strike bat&quot;, &quot;lo&quot;: 4, &quot;hi&quot;: 64, &quot;vlo&quot;: &quot;knocks it out, away from the goal&quot;, &quot;vhi&quot;: &quot;bats it over both walls&quot;, &quot;s&quot;: &quot;0.5×&quot;, &quot;v&quot;: &quot;84bd79aa&quot;}, {&quot;k&quot;: &quot;arm_binpick_hard__fling&quot;, &quot;d&quot;: &quot;assets/video/teaser_multi&quot;, &quot;t&quot;: &quot;Scoop and fling&quot;, &quot;lo&quot;: 4, &quot;hi&quot;: 64, &quot;vlo&quot;: &quot;never gets the cube out&quot;, &quot;vhi&quot;: &quot;scoops it up and flings it in&quot;, &quot;s&quot;: &quot;0.5×&quot;, &quot;v&quot;: &quot;bdbb1a40&quot;}]">
+        <figcaption class="tcell-name">Arm Binpick Hard</figcaption>
+        <div class="tcell-tabs" role="group" aria-label="Arm Binpick Hard behaviours"><button type="button" class="tcell-tab" data-b="0" aria-pressed="true">Grasp and carry</button><button type="button" class="tcell-tab" data-b="1" aria-pressed="false">One-strike bat</button><button type="button" class="tcell-tab" data-b="2" aria-pressed="false">Scoop and fling</button></div>
+        <button class="pair-media tcell-media" type="button" aria-label="Open Arm Binpick Hard in the large view">
+          <img src="assets/video/teaser_multi/arm_binpick_hard__carry_sm.webp?v=9676855f" width="960" height="480" alt="Arm Binpick Hard: depth 4 knocks the cube out of the bin; depth 64 picks it up and places it." loading="lazy" decoding="async">
+          <video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-src="assets/video/teaser_multi/arm_binpick_hard__carry_sm.mp4?v=9676855f"></video>
+        </button>
+        <p class="tcell-verbs sr-only"><span><b>4 layers</b>knocks the cube out of the bin</span><span><b>64 layers</b>picks it up and places it</span></p>
+      </figure>
+    </div>
+    <p class="caption tgrid-cap fig-cap"><strong>Depth unlocks new behaviours.</strong> From the same start to the same goal, 4-layer Kerl agents fall, stall or lose the cube, while deeper ones climb over walls, back off to detour around blocks, cross entire mazes and fling cubes into bins. The tabs switch between behaviours, and a click opens a pair large.</p>
+    </div>
+    <figure class="feature" id="feature" aria-labelledby="feature-cap" data-key="humanoid_u_maze">
+      <div class="pair-media feature-media" id="feature-media">
+        <picture>
+          <source id="feature-source" type="image/webp" srcset="assets/video/teaser/humanoid_u_maze.webp">
+          <img id="feature-poster" src="assets/video/teaser/humanoid_u_maze.jpg" width="1440" height="720" alt="Humanoid U-Maze, same episode side by side: with 4 layers the agent falls; with 64 layers it climbs over the wall and stays upright." fetchpriority="high" decoding="async">
+        </picture>
+        <video id="feature-video" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+        <span class="tag tag-lo" id="feature-lo">4 layers</span>
+        <span class="tag tag-hi" id="feature-hi">64 layers</span>
+        <span class="speed" id="feature-speed" title="Playback speed relative to real time">0.94×</span>
+      </div>
+      <div class="feature-meta">
+        <div class="feature-head">
+          <p class="feature-name" id="feature-name" aria-live="polite">Humanoid U-Maze</p>
+          <div class="tcell-tabs feature-tabs" id="feature-tabs" role="group" aria-label="Behaviours"></div>
+        </div>
+        <button class="loopctl" id="loopctl" type="button" aria-pressed="false">
+          <span class="loopctl-ico" aria-hidden="true"></span><span class="loopctl-txt">Pause</span>
+        </button>
+      </div>
+      <p class="pair-verbs" id="feature-verbs"><span><b>4</b> falls</span><span><b>64</b> climbs over the wall and stays upright</span></p>
+      <figcaption id="feature-cap" class="caption feature-cap fig-cap"><strong>Same start, same goal.</strong> One recorded evaluation episode of a trained Kerl agent: the 4-layer agent on the left, the deeper agent on the right.</figcaption>
+    </figure>
+    <figure class="explainer" id="explainer">
+      <h2 class="explainer-title">Kerl in two minutes</h2>
+      <div class="explainer-frame"><video src="assets/video/explainer/kerl_explainer.mp4?v=1d3b206a" poster="assets/video/explainer/poster.jpg?v=1d3b206a"
+             width="1920" height="1080" autoplay muted loop playsinline tabindex="0" aria-label="Pause the Kerl explainer video" aria-describedby="hero-tldr" preload="metadata"></video></div>
+      <figcaption class="hero-tldr" id="hero-tldr"><b>TL;DR:</b> Kerl trains a goal-conditioned critic to regress onto fixed random Fourier features of future goals. It scales with network depth and sets the state of the art on the hardest JaxGCRL tasks.</figcaption>
+    </figure>
+  </div>
+  <div class="thumbs-wrap wrap-wide">
+    <div class="thumbs" id="thumbs" role="group" aria-label="Choose the environment shown above">
+      <button class="thumb" type="button" aria-pressed="true" aria-label="Show Humanoid U-Maze: 4 versus 64 layers" data-key="humanoid_u_maze" data-label="Humanoid U-Maze" data-lo="4" data-hi="64" data-vlo="falls" data-vhi="climbs over the wall and stays upright" data-speed="0.94×" data-alt="Humanoid U-Maze, same episode side by side: with 4 layers the agent falls; with 64 layers it climbs over the wall and stays upright.">
+        <span class="thumb-img"><img src="assets/video/teaser/humanoid_u_maze_sm.webp" width="960" height="480" alt="" decoding="async"></span>
+        <span class="thumb-name">Humanoid U-Maze</span>
+      </button>
+      <button class="thumb" type="button" aria-pressed="false" aria-label="Show Humanoid Big Maze: 4 versus 128 layers" data-key="humanoid_big_maze" data-label="Humanoid Big Maze" data-lo="4" data-hi="128" data-vlo="falls near the start" data-vhi="detours around the block" data-speed="1.4×" data-alt="Humanoid Big Maze, same episode side by side: with 4 layers the agent falls near the start; with 128 layers it detours around the block.">
+        <span class="thumb-img"><img src="assets/video/teaser/humanoid_big_maze_sm.webp" width="960" height="480" alt="" decoding="async"></span>
+        <span class="thumb-name">Humanoid Big Maze</span>
+      </button>
+      <button class="thumb" type="button" aria-pressed="false" aria-label="Show Humanoid Hardest Maze: 4 versus 64 layers" data-key="humanoid_hardest_maze" data-label="Humanoid Hardest Maze" data-lo="4" data-hi="64" data-vlo="falls at the start" data-vhi="crosses the maze" data-speed="1.5×" data-alt="Humanoid Hardest Maze, same episode side by side: with 4 layers the agent falls at the start; with 64 layers it crosses the maze.">
+        <span class="thumb-img"><img src="assets/video/teaser/humanoid_hardest_maze_sm.webp" width="960" height="480" alt="" decoding="async"></span>
+        <span class="thumb-name">Humanoid Hardest Maze</span>
+      </button>
+      <button class="thumb" type="button" aria-pressed="false" aria-label="Show Humanoid: 4 versus 64 layers" data-key="humanoid" data-label="Humanoid" data-lo="4" data-hi="64" data-vlo="falls just short" data-vhi="runs to the goal and stays" data-speed="1.6×" data-alt="Humanoid, same episode side by side: with 4 layers the agent falls just short; with 64 layers it runs to the goal and stays.">
+        <span class="thumb-img"><img src="assets/video/teaser/humanoid_sm.webp" width="960" height="480" alt="" decoding="async"></span>
+        <span class="thumb-name">Humanoid</span>
+      </button>
+      <button class="thumb" type="button" aria-pressed="false" aria-label="Show Ant Hardest Maze: 4 versus 64 layers" data-key="ant_hardest_maze" data-label="Ant Hardest Maze" data-lo="4" data-hi="64" data-vlo="never finds the way" data-vhi="crosses the whole maze" data-speed="1.5×" data-alt="Ant Hardest Maze, same episode side by side: with 4 layers the agent never finds the way; with 64 layers it crosses the whole maze.">
+        <span class="thumb-img"><img src="assets/video/teaser/ant_hardest_maze_sm.webp" width="960" height="480" alt="" decoding="async"></span>
+        <span class="thumb-name">Ant Hardest Maze</span>
+      </button>
+      <button class="thumb" type="button" aria-pressed="false" aria-label="Show Arm Binpick Hard: 4 versus 64 layers" data-key="arm_binpick_hard" data-label="Arm Binpick Hard" data-lo="4" data-hi="64" data-vlo="knocks the cube out of the bin" data-vhi="picks it up and places it" data-speed="0.5×" data-alt="Arm Binpick Hard, same episode side by side: with 4 layers the agent knocks the cube out of the bin; with 64 layers it picks it up and places it.">
+        <span class="thumb-img"><img src="assets/video/teaser/arm_binpick_hard_sm.webp" width="960" height="480" alt="" decoding="async"></span>
+        <span class="thumb-name">Arm Binpick Hard</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<section id="abstract" class="sec abstract-sec">
+  <div class="wrap narrow">
+    <h2 class="abs-title">Abstract</h2>
+    <p class="abs-text">Goal-conditioned reinforcement learning commonly uses hindsight relabeling to connect
+    state-action pairs in a replay buffer with the goals reached later in the same trajectory. By mixing experience from
+    different commanded goals, this implicitly samples from a distribution over goals that is rarely made explicit.
+    We formalize it as the <em>posterior-averaged goal occupancy measure</em> and introduce <strong>Kerl</strong>, an
+    actor-critic method grounded in its kernel mean embedding. Kerl approximates this embedding in finite dimensions
+    by training the critic to regress onto random Fourier features of the relabeled goals. These approximations
+    converge uniformly to their true counterparts and preserve the ranking of actions with high probability. Being
+    explicit, the Kerl embedding can, for the first time, be decoded into the goals the critic expects to follow a
+    <em>single</em> state&ndash;action pair, showing that deeper networks encode goals farther ahead, along the
+    structure of the environment. This longer-range foresight yields up to 100&times; gains over shallow Kerl and
+    unlocks new behaviors that emerge only in deeper Kerl agents. Kerl outperforms scaled baselines on 7 of the 10
+    hardest JaxGCRL tasks and is the only method to navigate <code>humanoid-hardest-maze</code>, with over
+    150&times; performance of any baseline, and still improving after 1.7B environment steps.</p>
+  </div>
+</section>
+
+<section id="idea" class="sec">
+  <div class="wrap">
+    <p class="eyebrow">The idea</p>
+<style>
+#idea .wrap { max-width: 1320px; }
+  #idea .wrap > .eyebrow { display: none; }
+  #idea sub { font-size: .68em; line-height: 0; }
+  .idea-split {
+    --fig-w: min(58%, calc(100vh - 250px));
+    display: grid; grid-template-columns: minmax(0, 1fr) var(--fig-w); grid-template-rows: 1fr auto;
+    grid-template-areas: "text fig" "key fig"; column-gap: clamp(40px, 5vw, 76px); text-align: left;
+  }
+  .idea-text { grid-area: text; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; min-width: 0; }
+  .idea-key  { grid-area: key; min-width: 0; padding-top: 28px; }
+  .idea-fig  { grid-area: fig; min-width: 0; }
+  .sec .idea-text .idea-eyebrow { justify-content: flex-start; margin: 0 0 18px; line-height: 16px; }
+  .sec .idea-text .idea-eyebrow::before { display: none; }
+  .sec .idea-text h2 { text-align: left; margin: 0 0 18px; font-size: clamp(32px, 3.4vw, 46px); }
+  .sec .idea-text .idea-lead { text-align: left; margin: 0; max-width: 58ch; color: var(--ink-2);
+    font-size: clamp(16.5px, 1.25vw, 18px); line-height: 1.62; text-wrap: pretty; }
+  .idea-lead strong { color: var(--kerl); font-weight: 600; }
+  .idea-q { margin: 0; }
+  .sec .idea-q .idea-key-t { margin: 0 0 10px; }
+  .idea-q-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .idea-q-pair img { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff; }
+  .idea-q-pair span { display: block; margin-top: 4px; font-size: 13.5px; line-height: 1.3; color: var(--ink-2); text-align: center; }
+  .idea-q-pair span.k { color: var(--kerl); }
+  .sec .idea-q figcaption { margin: 8px 0 0; text-align: left; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+  .sec .idea-steps { list-style: none; margin: auto 0; padding: 0; text-align: left; counter-reset: idea; }
+  .idea-steps li { position: relative; display: grid; grid-template-columns: 26px 120px minmax(0, 1fr); column-gap: 16px;
+    align-items: center; padding: 8px 12px; border-radius: 10px; counter-increment: idea; }
+  .idea-steps li + li { margin-top: 6px; }
+  .idea-steps li::before { content: counter(idea); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+    font: 500 12px/1 var(--mono); color: var(--ink-2); background: var(--bg); border: 1px solid #CDD1D7; position: relative; z-index: 1; }
+  .idea-steps li:not(:last-child)::after { content: ""; position: absolute; left: 24.5px; top: calc(50% + 13px);
+    height: calc(100% - 20px); width: 1px; background: #CDD1D7; }
+  .idea-steps .m { font: 400 20px/1.2 var(--serif); color: var(--ink); white-space: nowrap; }
+  .idea-steps .l { font-size: 15px; line-height: 1.35; color: var(--ink-2); }
+  .idea-steps .l em { font-style: normal; color: var(--muted); }
+  .idea-steps li.is-k { background: var(--kerl-soft); }
+  .idea-steps li.is-k::before { background: var(--kerl); border-color: var(--kerl); color: #fff; }
+  .idea-steps li.is-k .m { color: var(--kerl); }
+  .idea-steps li.is-k .l b { color: var(--kerl); font-weight: 600; }
+  .idea-key { border-top: 1px solid var(--rule); }
+  .sec .idea-key-t { font: 500 11.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+    margin: 0 0 14px; text-align: left; }
+  .sec .idea-legend { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px 22px; text-align: left; }
+  .idea-legend li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; line-height: 1.3; color: var(--ink-2); }
+  .idea-sw { flex: 0 0 auto; min-width: 30px; height: 16px; display: flex; align-items: center; justify-content: center; }
+  .idea-sw-ring::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 1.75px solid #4F72D9; }
+  .idea-sw-goal::before { content: ""; width: 28px; height: 10px; border-radius: 6px;
+    background: linear-gradient(90deg, #FFD978, #F59E3F 45%, #B98AE3); }
+  .idea-sw-cols { gap: 2px; }
+  .idea-sw-cols::before, .idea-sw-cols::after { content: ""; width: 13px; height: 14px; border-radius: 2px; background: #C9CDD3; }
+  .idea-sw-cols::after { background: var(--kerl); }
+  .idea-sw-t { gap: 3px; height: 14px; padding: 0 4px; border: 1px solid var(--rule); border-radius: 999px; }
+  .idea-sw-t i { width: 6px; height: 6px; border-radius: 50%; border: 1.25px solid var(--muted); }
+  .idea-sw-t i:first-child { background: var(--kerl); border-color: var(--kerl); }
+  .sec .idea-key .idea-cap { margin: 0; max-width: none; text-align: left; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+  .idea-cap b { color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+  .idea-cap b.k { color: var(--kerl); }
+  .sec .idea-fig { margin: 0; max-width: none; }
+  .idea-cols { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 10px; font: 500 12.5px/16px var(--mono);
+    letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .idea-cols span { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .idea-cols span::before, .idea-cols span::after { content: ""; flex: 1 1 auto; max-width: 64px; height: 1px; background: var(--rule); }
+  .idea-cols .k { color: var(--kerl); }
+  .idea-cols .k::before, .idea-cols .k::after { background: color-mix(in srgb, var(--kerl) 35%, transparent); }
+  .idea-row + .idea-row { margin-top: 18px; }
+  .idea-rowhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; min-height: 32px; }
+  .sec .idea-env { margin: 0; text-align: left; font: 600 18px/1.2 var(--serif); color: var(--author); }
+  .idea-dots { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--rule);
+    border-radius: 999px; background: var(--bg); }
+  .idea-dots-k { font: italic 14px/1 var(--serif); color: var(--muted); padding: 0 8px 0 10px; white-space: nowrap; }
+  .idea-dot { min-width: 40px; height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; cursor: pointer;
+    font: italic 15px/1 var(--serif); color: var(--ink-2); transition: background-color .15s, color .15s; }
+  .idea-dot:hover { background: #F3F4F6; color: var(--ink); }
+  .idea-dot[aria-pressed="true"] { background: var(--kerl); color: #fff; }
+  .idea-dot:focus-visible { outline: 2px solid var(--kerl); outline-offset: 2px; }
+  .idea-vid { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; border-radius: var(--radius); background: #F3E2C4; }
+  @media (prefers-reduced-motion: reduce) { .idea-dot { transition: none; } }
+  @media (max-width: 1099px) {
+    .idea-split { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "text" "fig" "key";
+      max-width: 760px; margin: 0 auto; }
+    .idea-text { gap: 26px; margin-bottom: 40px; }
+    .idea-key { padding-top: 22px; margin-top: 24px; }
+  }
+  @media (max-width: 560px) {
+    .sec .idea-legend { grid-template-columns: 1fr; gap: 9px; }
+    .idea-steps li { grid-template-columns: 26px minmax(0, 1fr); row-gap: 1px; padding: 8px 10px; }
+    .idea-steps li::before { grid-row: 1 / span 2; }
+    .idea-steps li:not(:last-child)::after { left: 22.5px; }
+    .idea-steps .m { font-size: 19px; }
+    .idea-steps .l { grid-column: 2; font-size: 14.5px; }
+    .idea-dots { padding: 1px; }
+    .idea-dots-k { display: none; }
+    .idea-dot { height: 32px; min-width: 38px; padding: 0 8px; }
+    .idea-cols { font-size: 11.5px; letter-spacing: .08em; }
+    .idea-cols span::before, .idea-cols span::after { max-width: 24px; }
+  }
+  .idea-more { max-width: 760px; margin: 2.5rem auto 0; border-top: 1px solid var(--rule); padding-top: 1rem; }
+  .idea-more summary { cursor: pointer; color: var(--ink-2); font-size: .95rem; list-style-position: inside; }
+  .idea-more summary:focus-visible { outline: 2px solid var(--kerl); outline-offset: 2px; }
+  .idea-toy { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin: 1.25rem 0 .75rem; }
+  .idea-toy figure { margin: 0; text-align: center; }
+  .idea-toy img { width: 100%; height: auto; border-radius: 10px; background: #fff; }
+  .idea-toy figcaption { font-size: .85rem; color: var(--ink-2); margin-top: .4rem; }
+  .idea-more p { font-size: .9rem; color: var(--muted); margin: 0; }
+  @media (max-width: 720px) { .idea-toy { grid-template-columns: 1fr; } }
+  @media (min-width: 1101px) {
+    .sec .idea-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 0; }
+    .idea-steps li { grid-template-columns: 24px minmax(0, 1fr); column-gap: 10px; row-gap: 0; padding: 7px 10px; }
+    .idea-steps li + li { margin-top: 0; }
+    .idea-steps li::before { grid-row: 1 / span 2; width: 24px; height: 24px; }
+    .idea-steps li:not(:last-child)::after { display: none; }
+    .idea-steps .m { font-size: 18px; }
+    .idea-steps .l { grid-column: 2; font-size: 13.5px; }
+  }
+  .sec .idea-key .idea-cap .idea-sw { display: inline-flex; vertical-align: -3px; margin: 0 2px; min-width: 18px; }
+  .sec .idea-key .idea-cap .idea-sw-goal { min-width: 30px; }
+  @media (min-width: 1101px) { .idea-key { padding-top: 16px; } .sec .idea-key .idea-key-t { margin-bottom: 8px; } }
+  .sec .idea-text .idea-sub { margin: 0 0 12px; }
+  .idea-media { position: relative; }
+  .idea-media .g2-tag { top: 12px; padding: 4px 10px; font-size: 13px; }
+  .idea-media .g2-lo { left: 12px; } .idea-media .g2-hi { left: calc(50% + 12px); }
+  @media (max-width: 600px) {
+    .idea-media .g2-tag { top: 8px; padding: 3px 8px; font-size: 11.5px; }
+    .idea-media .g2-lo { left: 8px; } .idea-media .g2-hi { left: calc(50% + 8px); }
+  }
+  .idea-media { --gap: 8px; --r: var(--radius, 10px); }
+  .idea-media::after { content: ""; position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none;
+    width: calc(var(--gap) + 2 * var(--r)); left: calc(50% - var(--gap) / 2 - var(--r));
+    background:
+      linear-gradient(var(--bg, #fff), var(--bg, #fff)) center / var(--gap) 100% no-repeat,
+      radial-gradient(circle at 0 100%, transparent calc(var(--r) - .5px), var(--bg, #fff) var(--r)) left top / var(--r) var(--r) no-repeat,
+      radial-gradient(circle at 0 0, transparent calc(var(--r) - .5px), var(--bg, #fff) var(--r)) left bottom / var(--r) var(--r) no-repeat,
+      radial-gradient(circle at 100% 100%, transparent calc(var(--r) - .5px), var(--bg, #fff) var(--r)) right top / var(--r) var(--r) no-repeat,
+      radial-gradient(circle at 100% 0, transparent calc(var(--r) - .5px), var(--bg, #fff) var(--r)) right bottom / var(--r) var(--r) no-repeat; }
+  @media (max-width: 600px) { .idea-media { --gap: 6px; } }
+  .idea-head-l { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; min-width: 0; }
+  .idea-colon { margin-left: 1px; }
+  .idea-sets { display: inline-flex; align-items: baseline; gap: 14px; }
+  .idea-set { padding: 2px 0 3px; border: 0; background: none; cursor: pointer; white-space: nowrap;
+    font: 600 16px/1.2 var(--serif); color: var(--muted); border-bottom: 2px solid transparent;
+    transition: color .15s, border-color .15s; }
+  .idea-sets-env .idea-set { font-size: 18px; }
+  .idea-set:hover { color: var(--ink-2); }
+  .idea-set[aria-pressed="true"] { color: var(--author); border-bottom-color: var(--author); cursor: default; }
+  .idea-set:focus-visible { outline: 2px solid var(--kerl); outline-offset: 3px; border-radius: 3px; }
+  @media (max-width: 600px) {
+    .idea-set { font-size: 14.5px; padding: 7px 0 6px; } .idea-sets-env .idea-set { font-size: 15.5px; }
+    .idea-sets { gap: 10px; } .idea-head-l { gap: 2px 10px; }
+    .idea-rowhead { flex-wrap: wrap; row-gap: 6px; }
+  }
+</style>
+
+<div class="idea-split">
+  <div class="idea-text">
+    <div class="idea-head">
+      <h2>The idea</h2>
+      <p class="idea-key-t idea-sub">What goals are ahead?</p>
+      <p class="idea-lead">Hindsight relabeling trains on goals reached later along a trajectory. For one
+        state-action pair, these goals are drawn from the discounted occupancy of the goal-conditioned policy,
+        mixed over every goal it could have been commanded to reach. <strong>Kerl</strong> learns the kernel mean embedding of this distribution, from which we can
+        reconstruct the goals the critic expects ahead.</p>
+    </div>
+    <figure class="idea-q">
+      <p class="idea-key-t">Why not just a Q-value?</p>
+      <div class="idea-q-pair">
+        <div>
+          <img src="assets/img/fig3_q_520.webp" srcset="assets/img/fig3_q_520.webp 520w, assets/img/fig3_q.webp 1040w"
+               sizes="(max-width: 1100px) 45vw, 270px" width="520" height="331" loading="lazy" decoding="async"
+               alt="Toy 2D point environment: Q-value maps of actions a1 and a2 from state s; the values at goal g-star are nearly equal.">
+          <span>Q-values at g*: nearly the same</span>
+        </div>
+        <div>
+          <img src="assets/img/fig3_rho_520.webp" srcset="assets/img/fig3_rho_520.webp 520w, assets/img/fig3_rho.webp 1040w"
+               sizes="(max-width: 1100px) 45vw, 270px" width="520" height="331" loading="lazy" decoding="async"
+               alt="Posterior-averaged policy occupancies of a1 and a2: a1 sends mass toward g-star, a2 sends it to the opposite corner.">
+          <span class="k">Goals ahead: completely different</span>
+        </div>
+      </div>
+      <figcaption class="fig-cap"><strong>Goals ahead tell actions apart.</strong> In a 2D toy, what separates a<sub>1</sub>
+        from a<sub>2</sub> is not how well each reaches g*, but which goals each leads to in the first place.</figcaption>
+    </figure>
+    <ol class="idea-steps" aria-label="From a state-action pair to the goals ahead">
+      <li><span class="m">(s<sub>t</sub>, a<sub>t</sub>)</span><span class="l">one state-action pair</span></li>
+      <li><span class="m">g⁺</span><span class="l">future goals <em>(hindsight)</em></span></li>
+      <li class="is-k"><span class="m">μ(s<sub>t</sub>, a<sub>t</sub>)</span><span class="l">embedding, <b>learned by Kerl</b></span></li>
+      <li><span class="m">ρ̂(· | s<sub>t</sub>, a<sub>t</sub>)</span><span class="l">reconstruction <em>(goals ahead)</em></span></li>
+    </ol>
+  </div>
+
+  <div class="idea-key">
+    <p class="idea-key-t">Reading the clips</p>
+    
+    <p class="idea-cap"><span class="idea-sw idea-sw-ring" aria-hidden="true"></span> marks (s<sub>t</sub>, a<sub>t</sub>),
+      where the prediction is frozen; <span class="idea-sw idea-sw-goal" aria-hidden="true"></span> predicted goals.
+      Both agents take a<sub>t</sub>, then each plays its own policy. <b>4 layers</b>: myopic, leaks through walls.
+      <b class="k">64 layers</b>: far ahead, along the path the agent then takes.</p>
+  </div>
+
+  <figure class="idea-fig idea-grid" id="idea-compare" aria-label="Predicted goals, 4-layer versus 64-layer agent">
+    <div class="idea-row" data-env="humanoid_big_maze">
+      <div class="idea-rowhead">
+        <div class="idea-head-l">
+          <p class="idea-env">Humanoid Big Maze<span class="idea-colon" aria-hidden="true">:</span></p>
+          <div class="idea-sets" role="group" aria-label="Humanoid Big Maze: choose the clip"><button type="button" class="idea-set" data-env="humanoid_big_maze" aria-pressed="true">Long corridor</button><button type="button" class="idea-set" data-env="humanoid_big_maze_m2" aria-pressed="false">Around the corner</button></div>
+        </div>
+        <div class="idea-dots" role="group" aria-label="Humanoid Big Maze: choose the state-action pair (s_t, a_t)">
+          <span class="idea-dots-k" aria-hidden="true">pair:</span><button type="button" class="idea-dot" data-t="1" aria-pressed="true" aria-label="Prediction made at state-action pair 1 of 3">t<sub>1</sub></button><button type="button" class="idea-dot" data-t="2" aria-pressed="false" aria-label="Prediction made at state-action pair 2 of 3">t<sub>2</sub></button><button type="button" class="idea-dot" data-t="3" aria-pressed="false" aria-label="Prediction made at state-action pair 3 of 3">t<sub>3</sub></button>
+        </div>
+      </div>
+      <div class="idea-media">
+      <video class="idea-vid" muted loop playsinline autoplay preload="metadata" width="1440" height="720"
+             poster="assets/video/idea/humanoid_big_maze_t1_sm.webp" aria-label="Humanoid Big Maze. Left, 4-layer agent; right, 64-layer agent; both take the same action in the same state, then play their own policy. The predicted goal distribution is drawn in 3-D (torso position): with 64 layers it runs ahead along the path the humanoid then takes.">
+        <source src="assets/video/idea/humanoid_big_maze_t1_sm.mp4" type="video/mp4"></video>
+        <span class="g2-tag g2-lo" aria-hidden="true">4 layers</span><span class="g2-tag g2-hi" aria-hidden="true">64 layers</span>
+      </div>
+    </div>
+    <div class="idea-row" data-env="ant_big_maze">
+      <div class="idea-rowhead">
+        <div class="idea-head-l">
+          <div class="idea-sets idea-sets-env" role="group" aria-label="Choose the environment"><button type="button" class="idea-set" data-env="ant_big_maze" aria-pressed="true">Ant Big Maze</button><button type="button" class="idea-set" data-env="ant_hardest_maze" aria-pressed="false">Ant Hardest Maze</button></div>
+        </div>
+        <div class="idea-dots" role="group" aria-label="Ant Big Maze: choose the state-action pair (s_t, a_t)">
+          <span class="idea-dots-k" aria-hidden="true">pair:</span><button type="button" class="idea-dot" data-t="1" aria-pressed="true" aria-label="Prediction made at state-action pair 1 of 3">t<sub>1</sub></button><button type="button" class="idea-dot" data-t="2" aria-pressed="false" aria-label="Prediction made at state-action pair 2 of 3">t<sub>2</sub></button><button type="button" class="idea-dot" data-t="3" aria-pressed="false" aria-label="Prediction made at state-action pair 3 of 3">t<sub>3</sub></button>
+        </div>
+      </div>
+      <div class="idea-media">
+      <video class="idea-vid" muted loop playsinline autoplay preload="metadata" width="1440" height="720"
+             poster="assets/video/idea/ant_big_maze_t1_sm.webp" aria-label="Ant Big Maze. Left, 4-layer agent; right, 64-layer agent; both take the same action in the same state, then play their own policy. The goals each critic predicts at the chosen state-action pair stay fixed while that agent's policy plays on to the end: with 64 layers they lay out the corridor the ant then walks along.">
+        <source src="assets/video/idea/ant_big_maze_t1_sm.mp4" type="video/mp4"></video>
+        <span class="g2-tag g2-lo" aria-hidden="true">4 layers</span><span class="g2-tag g2-hi" aria-hidden="true">64 layers</span>
+      </div>
+    </div>
+  </figure>
+</div>
+
+
+
+<script>
+(function () {
+  var root = document.getElementById('idea-compare');
+  if (!root) return;
+  function tier(v) {
+    var px = (v.clientWidth || 650) * (window.devicePixelRatio || 1);
+    return px > 1100 ? '' : (px > 700 ? '_md' : '_sm');
+  }
+  function setSrc(v, env, k, play) {
+    var b = 'assets/video/idea/' + env + '_t' + k, t = tier(v);
+    v.poster = b + (t === '' ? '' : t) + '.webp';
+    v.querySelector('source').src = b + t + '.mp4';
+    v.load();
+    if (play) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+  }
+  root.querySelectorAll('.idea-row').forEach(function (row) {
+    var env = row.getAttribute('data-env'), v = row.querySelector('video');
+    if (tier(v) !== '_sm') setSrc(v, env, 1, false);
+    var k = '1';
+    row.querySelectorAll('.idea-dot').forEach(function (d) {
+      d.addEventListener('click', function () {
+        k = d.getAttribute('data-t');
+        row.querySelectorAll('.idea-dot').forEach(function (o) { o.setAttribute('aria-pressed', o === d ? 'true' : 'false'); });
+        setSrc(v, env, k, true);
+      });
+    });
+    row.querySelectorAll('.idea-set').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.getAttribute('aria-pressed') === 'true') return;
+        env = b.getAttribute('data-env'); row.setAttribute('data-env', env);
+        row.querySelectorAll('.idea-set').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+        setSrc(v, env, k, true);
+      });
+    });
+  });
+  if (!('IntersectionObserver' in window)) return;
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      var v = e.target;
+      if (e.isIntersecting) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause();
+    });
+  }, { threshold: 0.15 });
+  root.querySelectorAll('video').forEach(function (v) { io.observe(v); });
+})();
+</script>
+  </div>
+</section>
+
+<section id="method" class="sec">
+  <div class="wrap">
+    <p class="eyebrow">The method</p>
+<style>
+#method .wrap { max-width: 1320px; }
+  #method .wrap > .eyebrow { display: none; }
+  #method sub { font-size: .68em; line-height: 0; }
+  #method sup { font-size: .68em; line-height: 0; }
+  #method .mth-split { display: grid; grid-template-columns: minmax(0, 1fr) var(--fig-w, 50%);
+    --fig-w: min(50%, 620px); column-gap: clamp(40px, 5vw, 76px); text-align: left; }
+  #method .mth-text { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; min-width: 0; }
+  #method .mth-fig  { display: flex; flex-direction: column; min-width: 0; margin: 0; max-width: none; }
+  #method .mth-text h2 { text-align: left; margin: 0 0 18px; font-size: clamp(32px, 3.4vw, 46px); }
+  #method .mth-key-t { font: 500 11.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+    margin: 0 0 12px; text-align: left; }
+  #method .mth-lead { text-align: left; margin: 0; max-width: 58ch; color: var(--ink-2);
+    font-size: clamp(16.5px, 1.25vw, 18px); line-height: 1.62; text-wrap: pretty; }
+  #method .mth-lead strong { color: var(--kerl); font-weight: 600; }
+  #method .mth-steps { list-style: none; margin: 0; padding: 0; counter-reset: mth; }
+  #method .mth-steps li { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto;
+    column-gap: 14px; row-gap: 2px; padding: 8px 12px; border-radius: 10px; counter-increment: mth; }
+  #method .mth-steps li + li { margin-top: 3px; }
+  #method .mth-steps li::before { content: counter(mth); grid-row: 1 / span 2; display: grid; place-items: center;
+    width: 26px; height: 26px; border-radius: 50%; font: 500 12px/1 var(--mono); color: var(--ink-2);
+    background: var(--bg); border: 1px solid #CDD1D7; position: relative; z-index: 1; }
+  #method .mth-steps li:not(:last-child)::after { content: ""; position: absolute; left: 24.5px; top: 36px;
+    bottom: -11px; width: 1px; background: #CDD1D7; }
+  #method .mth-steps .t { grid-column: 2; align-self: center; font-weight: 600; font-size: 16px; line-height: 26px; color: var(--ink); }
+  #method .mth-steps .m { grid-column: 3; grid-row: 1; align-self: center; font: 400 18px/26px var(--serif);
+    color: var(--ink-2); white-space: nowrap; }
+  #method .mth-steps .l { grid-column: 2 / span 2; font-size: 15px; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+  #method .mth-steps li.is-k { background: var(--kerl-soft); }
+  #method .mth-steps li.is-k::before { background: var(--kerl); border-color: var(--kerl); color: #fff; }
+  #method .mth-steps li.is-k .t, #method .mth-steps li.is-k .m { color: var(--kerl); }
+  #method .mth-go { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0 2px; padding: 1px 10px 2px 11px; vertical-align: baseline;
+    border: 1px solid color-mix(in srgb, var(--kerl) 35%, var(--rule)); border-radius: 999px; background: #fff;
+    font: 600 13.5px/1.3 var(--sans); color: var(--kerl); text-decoration: none; white-space: nowrap;
+    transition: background-color .15s, border-color .15s; }
+  #method .mth-go:hover { background: var(--kerl-soft); border-color: var(--kerl); text-decoration: none; }
+  #method .mth-go:focus-visible { outline: 2px solid var(--kerl); outline-offset: 2px; }
+  #method .mth-go span { font-size: 14px; transition: transform .15s; }
+  #method .mth-go:hover span { transform: translateY(-2px); }
+  #method .mth-thm { margin: 0; padding: 14px 16px 15px; border: 1px solid color-mix(in srgb, var(--kerl) 28%, var(--rule));
+    border-left: 3px solid var(--kerl); border-radius: 10px; background: color-mix(in srgb, var(--kerl-soft) 45%, #fff); }
+  #method .mth-thm .mth-key-t { display: flex; align-items: center; gap: 8px; color: var(--kerl); margin: 0 0 8px; }
+  #method .mth-thm .mth-key-t svg { flex: none; display: block; width: 14px; height: 14px; max-width: none; margin: 0; }
+  #method .mth-thm p.b + p.b { margin-top: 8px; }
+  #method .mth-thm p.b { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+  #method .mth-thm b { color: var(--ink); font-weight: 600; }
+  #method .mth-thm .ref { color: var(--muted); white-space: nowrap; }
+  #method .mth-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+  #method .mth-card { flex: 1 1 auto; display: flex; flex-direction: column; margin: 0; padding: 16px 20px 16px;
+    border: 1px solid color-mix(in srgb, var(--kerl) 40%, var(--rule)); border-radius: 12px; background: var(--surface); }
+  #method .mth-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 4px; }
+  #method .mth-name { margin: 0; font: 600 22px/1.1 var(--serif); color: var(--kerl); }
+  #method .mth-lg { display: flex; gap: 16px; margin: 0; }
+  #method .mth-lg span { display: inline-flex; align-items: center; gap: 6px; font: 500 11px/1 var(--mono);
+    letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  #method .mth-lg svg { width: 24px; height: 8px; margin: 0; flex: none; overflow: visible; }
+  #method .mth-pans { flex: 1 1 auto; display: flex; flex-direction: column; }
+  #method .mth-pan { flex: 1 1 auto; display: flex; flex-direction: column; padding: 14px 0 12px; }
+  #method .mth-pan + .mth-pan { border-top: 1px dashed var(--rule); }
+  #method .mth-pan.ro { flex: 1 1 auto; }
+  #method .mth-pt { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; text-align: left; max-width: none;
+    font-size: 14px; line-height: 1.3; color: var(--ink-2); }
+  #method .mth-pt b { font: 500 11.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--kerl); }
+  #method .mth-pt i { margin-left: auto; font: 400 11px/1 var(--mono); font-style: normal; letter-spacing: .06em; color: var(--muted); white-space: nowrap; }
+  #method .mth-pan .mth-art { flex: 1 1 auto; display: flex; align-items: center; }
+  #method .mth-svg { display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto; overflow: visible; }
+  #method .mth-svg.tall { display: none; }
+  #method .mth-card figcaption { margin: 10px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); max-width: none;
+    font-size: 14px; line-height: 1.5; color: var(--ink-2); text-align: left; }
+  #method .mth-card figcaption b { color: var(--kerl); font-weight: 600; }
+  #method .mth-svg text, #method .mth-lg text { font-family: var(--sans); }
+  #method .mth-svg .tm { font: 400 17px var(--serif); fill: var(--ink); }
+  #method .mth-svg .tm.k { fill: var(--kerl); }
+  #method .mth-svg .tm.ag { font-style: italic; font-size: 19px; }
+  #method .mth-svg .ts { font: 400 12px var(--sans); fill: #6F747D; }
+  #method .mth-svg .tl { font: 500 10.5px var(--mono); letter-spacing: .06em; fill: var(--muted); }
+  #method .mth-svg .tg { font: 500 11.5px var(--sans); fill: var(--kerl); }
+  #method .mth-svg .hb { fill: var(--surface, #fff); stroke: var(--surface, #fff); stroke-width: 7px; stroke-linejoin: round; }
+  #method .mth-svg .halo { paint-order: stroke; stroke: var(--surface, #fff); stroke-width: 7px; stroke-linejoin: round; }
+  #method .mth-svg .bk { fill: color-mix(in srgb, var(--kerl) 8%, #fff); stroke: var(--kerl); stroke-width: 1.5; }
+  #method .mth-svg .ba { fill: #F6F7F8; stroke: var(--ink-2); stroke-width: 1.5; }
+  #method .mth-svg .bf { fill: #fff; stroke: #A9AEB6; stroke-width: 1.5; stroke-dasharray: 4 3; }
+  #method .mth-svg .bl { fill: #fff; stroke: var(--kerl); stroke-width: 1.5; }
+  #method .mth-svg .chp { fill: color-mix(in srgb, var(--goal) 16%, #fff); stroke: color-mix(in srgb, var(--goal) 70%, #000); stroke-width: 1.4; stroke-dasharray: 3 2.4; }
+  #method .mth-svg .chc { fill: #fff; stroke: var(--ink-2); stroke-width: 1.4; }
+  #method .mth-svg .tp { fill: color-mix(in srgb, var(--goal) 60%, #000); }
+  #method .mth-svg .ar, #method .mth-lg .ar { fill: none; stroke: var(--muted); stroke-width: 1.4; marker-end: url(#mth-ah); }
+  #method .mth-svg .aa { fill: none; stroke: var(--ink-2); stroke-width: 2; marker-end: url(#mth-ahd); }
+  #method .mth-svg .gr, #method .mth-lg .gr { fill: none; stroke: var(--kerl); stroke-width: 1.5; stroke-dasharray: 5 4; marker-end: url(#mth-ahk); }
+  #method .mth-svg .br { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+  #method .mth-svg .nn { color: var(--kerl); }
+  #method .mth-svg .nn.a { color: var(--ink-2); }
+  #method .mth-svg .wv { color: color-mix(in srgb, var(--goal) 80%, #000); }
+  #method .mth-svg .rg { fill: none; stroke: #4F72D9; stroke-width: 1.75; }
+  #method .mth-svg g.gd circle { stroke: #fff; stroke-width: .8; }
+  #method .mth-svg .mp { fill: #fff; stroke: var(--rule); stroke-width: 1; }
+  #method .mth-svg .wl { stroke: #BFC4CB; stroke-width: 5; stroke-linecap: round; }
+  #method .mth-svg .dk { font-weight: 600; fill: var(--ink); }
+  #method .mth-svg .dk.k { fill: var(--kerl); }
+  #method sub sub, #method sub sup, #method sup sub, #method sup sup { font-size: .82em; }
+  #method .bz { font-weight: 700; }
+  #method .op { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
+  #method .op > i { font-style: normal; font-size: .66em; line-height: 1; }
+  #method .ss { display: inline-flex; flex-direction: column; font-size: .7em; line-height: 1.08; vertical-align: .58em; margin-left: .05em; }
+  #method .eq { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: .45em; align-items: baseline;
+    margin: 0; padding: 12px 14px 11px; border-radius: 8px; background: #F6F7F9; font: 400 18px/1.55 var(--serif); color: var(--ink);
+    text-align: left; max-width: none; }
+  #method .eq .lhs { white-space: nowrap; }
+  #method .eq .rhs { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .3em; row-gap: 0; min-width: 0; }
+  #method .eq .rhs > span { white-space: nowrap; }
+  #method .eq .no { font: 400 11px/1 var(--mono); letter-spacing: .04em; color: var(--muted); white-space: nowrap; align-self: center; }
+  #method .eq.k { background: color-mix(in srgb, var(--kerl-soft) 70%, #fff); }
+  #method .eq.k .lhs { color: var(--kerl); }
+  #method .mth-steps .eq { margin: 6px 0 6px; padding: 9px 12px 8px; font-size: 16.5px; }
+  #method .mth-pan .eq { margin-top: 12px; }
+  @media (min-width: 1101px) {
+    #method .mth-pan .eq { font-size: clamp(12.5px, 1.1vw, 15.5px); column-gap: .35em; padding-left: 12px; padding-right: 12px; }
+    #method .mth-pan .eq .rhs { flex-wrap: nowrap; column-gap: .25em; }
+    #method .mth-pan .eq .no { font-size: 10px; }
+  }
+  @media (min-width: 1101px) and (max-width: 1379px) { #method .mth-pan .eq .no { display: none; } }
+  #method .mth-svg .sb { font-size: .7em; }
+  #method .mth-svg .sp { font-size: .66em; }
+  #method .mth-svg .bz { font-weight: 700; }
+  #method .mth-svg .gk { font-family: var(--serif); font-size: 1.32em; font-weight: 400; font-style: normal; }
+  #method .mth-svg .tg { font-size: 12.5px; }
+  #method .mth-svg .tg .sb { font-size: .82em; }
+  #method .eq sub { font-size: .76em; }
+  #method .ss2 { display: inline-flex; flex-direction: column; font-size: .8em; line-height: .9; vertical-align: .55em; margin-left: .05em; }
+  #method .nw { white-space: nowrap; }
+  #method figcaption .bz { color: var(--ink); }
+  @media (max-width: 1099px) {
+    #method .mth-split { grid-template-columns: minmax(0, 1fr); max-width: 760px; margin: 0 auto; row-gap: 40px; }
+  }
+  @media (max-width: 560px) {
+    #method .mth-steps li { column-gap: 12px; padding: 8px 10px; }
+    #method .mth-steps li:not(:last-child)::after { left: 22.5px; }
+    #method .mth-steps .m { font-size: 16px; }
+    #method .mth-steps .l { font-size: 14.5px; }
+    #method .mth-card { padding: 14px 12px; }
+    #method .mth-lg { gap: 12px; }
+    #method .mth-pt { flex-wrap: wrap; row-gap: 4px; }
+    #method .mth-svg.wide { display: none; }
+    #method .mth-svg.tall { display: block; }
+    #method .mth-svg .tm { font-size: 15.5px; }
+    #method .mth-svg .tm.ag { font-size: 17px; }
+    #method .mth-svg .ts, #method .mth-svg .tg { font-size: 12px; }
+    #method .eq { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .3em; padding: 9px 11px; font-size: 16px; }
+    #method .eq .rhs { display: contents; }
+    #method .eq { padding-left: calc(11px + 1.1em); }
+    #method .eq .lhs { margin-left: -1.1em; }
+    #method .eq .no { display: none; }
+    #method .mth-steps .eq { font-size: 15.5px; }
+  }
+  #method .mth-vs { margin: 12px 0 0; max-width: 58ch; font-size: 15px; line-height: 1.5; color: var(--muted); text-align: left; }
+  #method .mth-text { justify-content: flex-start; gap: 26px; }
+  #method .mth-more { margin: 36px auto 0; max-width: 980px; border: 1px solid var(--rule); border-radius: 12px;
+    background: var(--surface); text-align: left; }
+  #method .mth-more > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px;
+    padding: 13px 18px; font: 600 15px/1.3 var(--sans); color: var(--kerl); }
+  #method .mth-more > summary::-webkit-details-marker { display: none; }
+  #method .mth-more > summary::before { content: "+"; display: grid; place-items: center; width: 20px; height: 20px;
+    border: 1px solid color-mix(in srgb, var(--kerl) 40%, var(--rule)); border-radius: 50%; font: 500 14px/1 var(--mono); }
+  #method .mth-more[open] > summary::before { content: "−"; }
+  #method .mth-more > summary span { font-weight: 400; color: var(--muted); }
+  #method .mth-more > summary:focus-visible { outline: 2px solid var(--kerl); outline-offset: 2px; border-radius: 12px; }
+  #method .mth-math { padding: 4px 18px 18px; display: grid; gap: 16px; }
+  #method .mth-math h4 { margin: 0 0 6px; font: 500 11.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--kerl); }
+  #method .mth-math p { margin: 0; max-width: none; font-size: 15px; line-height: 1.55; color: var(--ink-2); text-align: left; text-wrap: pretty; }
+  #method .mth-math .eq { margin: 8px 0; }
+  #method .mth-svg .apx { font: 400 30px var(--serif); fill: var(--kerl); }
+  #method .mth-pan { padding: 16px 0 14px; }
+  #method .mth-pan:first-child { padding-top: 4px; }
+  #method .mth-pt { margin-bottom: 12px; }
+  @media (max-width: 560px) { #method .mth-more > summary span { display: none; } }
+  #method .mth-card-k { justify-content: center; padding: 22px 22px 18px; }
+  #method .kfig { width: 100%; max-width: none; align-self: stretch; }
+  #method .kfig figcaption { max-width: none; text-align: left; }
+  @media (max-width: 560px) { #method .mth-card-k { padding: 12px 4px 14px; border: 0; } #method .kfig figcaption { padding: 0 8px; } }
+</style>
+
+<div class="mth-split">
+  <div class="mth-text">
+    <div class="mth-head-t">
+      <h2>The method</h2>
+      <p class="mth-key-t">Two networks, fixed targets, one squared error</p>
+      <p class="mth-lead">The <strong>Kerl</strong> critic predicts a feature vector that summarises the goals the agent
+        will reach next. Its targets are fixed random Fourier features of goals reached later, so the critic is trained
+        by plain regression.</p>
+    </div>
+
+    <ol class="mth-steps" aria-label="How Kerl is built">
+      <li class="is-k"><span class="t">Critic</span><span class="m">μ<sub>ω</sub>(s, a)</span>
+        <span class="l">Regresses onto <span class="bz">z</span>(g⁺), the fixed random features of a goal g⁺ reached later
+          on the same trajectory (hindsight relabeling).</span></li>
+      <li><span class="t">Actor</span><span class="m">π<sub>θ</sub>(a | s, g)</span>
+        <span class="l">Picks actions whose predicted features land close to those of the commanded goal g, plus an
+          entropy bonus.</span></li>
+      <li><span class="t">Readout</span><span class="m">ρ̂<sup>π</sup>(· | s, a)</span>
+        <span class="l">The prediction is explicit, so it can be decoded into the goals the critic expects ahead.
+          <a class="mth-go" href="#idea">See it in The idea <span aria-hidden="true">↑</span></a></span></li>
+    </ol>
+
+    <aside class="mth-thm" aria-label="Theoretical guarantee">
+      <p class="mth-key-t"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1 12.5 3v4c0 3-2.4 5.2-5.5 6C3.9 12.2 1.5 10 1.5 7V3Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m4.6 7 1.7 1.7L9.6 5.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Guarantee</p>
+      <p class="b">With more random features, the critic&rsquo;s scores <b>converge uniformly</b> to the exact kernel
+        scores, and two actions are <b>rarely misranked</b>.</p>
+    </aside>
+  </div>
+
+  <div class="mth-fig">
+    <svg class="mth-defs" aria-hidden="true" focusable="false">
+      <defs>
+        <marker id="mth-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1.2 9 5 1 8.8Z" fill="#8A8F98"/></marker>
+        <marker id="mth-ahk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1.2 9 5 1 8.8Z" fill="var(--kerl)"/></marker>
+        <marker id="mth-ahd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1.2 9 5 1 8.8Z" fill="#4A4F59"/></marker>
+        <symbol id="mth-nn" viewBox="0 0 22 18">
+          <g stroke="currentColor" stroke-width=".6" opacity=".42">
+            <path d="M3 4.5 11 2.2M3 4.5 11 6.8M3 4.5 11 11.2M3 4.5 11 15.8M3 9 11 2.2M3 9 11 6.8M3 9 11 11.2M3 9 11 15.8M3 13.5 11 2.2M3 13.5 11 6.8M3 13.5 11 11.2M3 13.5 11 15.8"/>
+            <path d="M11 2.2 19 6.5M11 6.8 19 6.5M11 11.2 19 6.5M11 15.8 19 6.5M11 2.2 19 11.5M11 6.8 19 11.5M11 11.2 19 11.5M11 15.8 19 11.5"/>
+          </g>
+          <g fill="currentColor"><circle cx="3" cy="4.5" r="1.65"/><circle cx="3" cy="9" r="1.65"/><circle cx="3" cy="13.5" r="1.65"/>
+            <circle cx="11" cy="2.2" r="1.65"/><circle cx="11" cy="6.8" r="1.65"/><circle cx="11" cy="11.2" r="1.65"/><circle cx="11" cy="15.8" r="1.65"/>
+            <circle cx="19" cy="6.5" r="1.65"/><circle cx="19" cy="11.5" r="1.65"/></g>
+        </symbol>
+        <symbol id="mth-wave" viewBox="0 0 20 10"><path d="M1 5c1.5-5 3-5 4.5 0s3 5 4.5 0 3-5 4.5 0 3 5 4.5 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      </defs>
+    </svg>
+
+    <div class="mth-card mth-card-k">
+<figure class="kfig"><style>
+.kfig{--ink:#16181D;--ink2:#4A4F59;--muted:#8A8F98;--rule:#E3E5E8;--kerl:#045A8D;--soft:#E4EEF5;--goal:#6BD1EB;--goald:#15708A;
+  margin:0;font-family:"Source Sans 3",system-ui,sans-serif;color:var(--ink);container:kfig / inline-size}
+.kfig svg{display:block;width:100%;height:auto;overflow:visible}
+.kfig .ph{display:none}
+@container kfig (max-width:460px){.kfig .dk{display:none}.kfig .ph{display:block}}
+.kfig .hd{font:500 12px "Source Code Pro",monospace;letter-spacing:.1em}
+.kfig .hd.k{fill:var(--kerl)} .kfig .hd.f{fill:var(--goald)}
+.kfig .hs{font:400 12.5px "Source Sans 3",sans-serif;fill:var(--ink2)}
+.kfig .tag{font:500 12px "Source Code Pro",monospace;letter-spacing:.1em;fill:var(--kerl)}
+.kfig .num{font:600 11.5px "Source Sans 3",sans-serif;fill:#fff}
+.kfig .m{font:400 19px "Source Sans 3",sans-serif;fill:var(--ink)}
+.kfig .m.k{fill:var(--kerl)} .kfig .m.w{fill:#fff}
+.kfig .gc{fill:var(--goald)}
+.kfig .s{font:400 12.5px "Source Sans 3",sans-serif;fill:var(--ink2)}
+.kfig .s.k{fill:var(--kerl)} .kfig .s.w{fill:#DCEAF3} .kfig .s.g{fill:var(--goald)}
+.kfig .eq{font:400 30px "Source Sans 3",sans-serif;fill:var(--kerl)}
+.kfig .verb{font:italic 400 13px "Source Sans 3",sans-serif;fill:var(--ink2)}
+.kfig .lab{font:italic 400 15px "Source Sans 3",sans-serif;fill:var(--ink)}
+.kfig .bandk{fill:#F1F6FA}
+.kfig .bandf{fill:#EEF8FB}
+.kfig .bt{fill:var(--kerl)}
+.kfig .bu{fill:#fff;stroke:var(--kerl);stroke-width:1.25}
+.kfig .bz{fill:#fff;stroke:#45BFDF;stroke-width:1.5;stroke-dasharray:5 3.5}
+.kfig .ar{fill:none;stroke:var(--ink2);stroke-width:1.4}
+.kfig .trail{fill:none;stroke:#9AA0A8;stroke-width:1.8;stroke-linecap:round;stroke-dasharray:0 5}
+.kfig figcaption{margin:12px 0 0;font-size:14px;line-height:1.5;color:var(--ink2)}
+.kfig figcaption b{font-weight:600;color:var(--kerl)}
+</style>
+<svg class="dk" viewBox="0 0 560 364" width="560" height="364" role="img" aria-label="Kerl in three steps. 1, critic: the critic of state and action is regressed onto the fixed random features of a goal reached later on the same trajectory. 2, actor: the policy picks the action whose critic output matches the features of the commanded goal. 3, readout: the same critic is decoded into a map of the goals ahead."><defs><marker id="KA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.5L9 5L1 8.5" fill="none" stroke="#4A4F59" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><rect class="bandk" x="150" y="0" width="172" height="364" rx="12"/><rect class="bandf" x="378" y="0" width="182" height="256" rx="12"/><text class="hd k" x="236.0" y="22" text-anchor="middle">ONE CRITIC</text><text class="hs" x="236.0" y="40" text-anchor="middle">the same network</text><g transform="translate(421.5 11)" fill="none" stroke="#15708A" stroke-width="1.5"><path d="M3 5V3.6a3 3 0 0 1 6 0V5"/><rect x="1" y="5" width="10" height="7.5" rx="1.6" fill="#15708A" stroke="none"/></g><text class="hd f" x="440.5" y="22">FIXED</text><polyline points="491.5,11.00 492.0,11.17 492.5,11.34 493.0,11.50 493.5,11.65 494.0,11.79 494.5,11.92 495.0,12.03 495.5,12.13 496.0,12.20 496.5,12.26 497.0,12.29 497.5,12.30 498.0,12.29 498.5,12.26 499.0,12.20 499.5,12.13 500.0,12.03 500.5,11.92 501.0,11.79 501.5,11.65 502.0,11.50 502.5,11.34 503.0,11.17 503.5,11.00 504.0,10.83 504.5,10.66 505.0,10.50 505.5,10.35 506.0,10.21 506.5,10.08 507.0,9.97 507.5,9.87 508.0,9.80 508.5,9.74 509.0,9.71 509.5,9.70 510.0,9.71 510.5,9.74 511.0,9.80 511.5,9.87 512.0,9.97 512.5,10.08 513.0,10.21 513.5,10.35 514.0,10.50 514.5,10.66 515.0,10.83 515.5,11.00" fill="none" stroke="#2BA9CC" stroke-width="1.1" stroke-linecap="round"/><polyline points="491.5,17.21 492.0,17.29 492.5,17.28 493.0,17.19 493.5,17.01 494.0,16.77 494.5,16.47 495.0,16.14 495.5,15.80 496.0,15.48 496.5,15.19 497.0,14.95 497.5,14.79 498.0,14.71 498.5,14.72 499.0,14.81 499.5,14.99 500.0,15.23 500.5,15.53 501.0,15.86 501.5,16.20 502.0,16.52 502.5,16.81 503.0,17.05 503.5,17.21 504.0,17.29 504.5,17.28 505.0,17.19 505.5,17.01 506.0,16.77 506.5,16.47 507.0,16.14 507.5,15.80 508.0,15.48 508.5,15.19 509.0,14.95 509.5,14.79 510.0,14.71 510.5,14.72 511.0,14.81 511.5,14.99 512.0,15.23 512.5,15.53 513.0,15.86 513.5,16.20 514.0,16.52 514.5,16.81 515.0,17.05 515.5,17.21" fill="none" stroke="#2BA9CC" stroke-width="1.1" stroke-linecap="round"/><polyline points="491.5,21.88 492.0,21.44 492.5,20.94 493.0,20.45 493.5,20.04 494.0,19.78 494.5,19.70 495.0,19.82 495.5,20.12 496.0,20.56 496.5,21.06 497.0,21.55 497.5,21.96 498.0,22.22 498.5,22.30 499.0,22.18 499.5,21.88 500.0,21.44 500.5,20.94 501.0,20.45 501.5,20.04 502.0,19.78 502.5,19.70 503.0,19.82 503.5,20.12 504.0,20.56 504.5,21.06 505.0,21.55 505.5,21.96 506.0,22.22 506.5,22.30 507.0,22.18 507.5,21.88 508.0,21.44 508.5,20.94 509.0,20.45 509.5,20.04 510.0,19.78 510.5,19.70 511.0,19.82 511.5,20.12 512.0,20.56 512.5,21.06 513.0,21.55 513.5,21.96 514.0,22.22 514.5,22.30 515.0,22.18 515.5,21.88" fill="none" stroke="#2BA9CC" stroke-width="1.1" stroke-linecap="round"/><text class="hs" x="469.0" y="40" text-anchor="middle">never trained</text><circle cx="10" cy="62" r="9" fill="#045A8D"/><text class="num" x="10" y="66" text-anchor="middle">1</text><text class="tag" x="25" y="66.2">CRITIC</text><path d="M14 110.0l9 -11" stroke="#16181D" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="110.0" r="4.6" fill="#16181D"/><text class="m" x="18" y="136.0" text-anchor="middle">s, a</text><path class="trail" d="M23 99.0 C41.0 79.0 53.0 113.0 69.0 101.0 S90.0 102.0 98 95.0"/><circle cx="104" cy="92.0" r="5.5" fill="#6BD1EB" stroke="#2BA9CC" stroke-width="1"/><text class="lab gc" x="104" y="81.0" text-anchor="middle">g<tspan font-size="0.7em" dy="-0.45em">+</tspan></text><path class="ar" marker-end="url(#KA)" d="M124 108.0H158.5"/><rect class="bt" x="160" y="78" width="152" height="60" rx="9"/><text class="m w" x="236.0" y="105.0" text-anchor="middle">μ<tspan font-size="0.68em" dy="0.3em">ω</tspan><tspan dy="-0.3em">(s, a)</tspan></text><text class="s w" x="236.0" y="123.0" text-anchor="middle">critic, trained</text><text class="eq" x="350.0" y="113.0" text-anchor="middle">≈</text><text class="verb" x="350.0" y="131.0" text-anchor="middle">squared</text><text class="verb" x="350.0" y="145.0" text-anchor="middle">error</text><rect class="bz" x="388" y="78" width="162" height="60" rx="9"/><circle cx="442.0" cy="99.0" r="5" fill="#6BD1EB" stroke="#2BA9CC" stroke-width="1"/><text class="m" x="478.0" y="105.0" text-anchor="middle"><tspan font-weight="600">z</tspan>(g<tspan font-size="0.68em" dy="-0.45em">+</tspan><tspan dy="0.45em">)</tspan></text><text class="s g" x="469.0" y="123.0" text-anchor="middle">goal reached later</text><circle cx="10" cy="166" r="9" fill="#045A8D"/><text class="num" x="10" y="170" text-anchor="middle">2</text><text class="tag" x="25" y="170.2">ACTOR</text><rect class="bt" x="0" y="182" width="122" height="60" rx="9"/><text class="m w" x="61.0" y="209.0" text-anchor="middle" style="font-size:17px">π<tspan font-size="0.68em" dy="0.3em">θ</tspan><tspan dy="-0.3em">(a | s, </tspan><tspan fill="#9FE3F5" font-style="italic">g</tspan>)</text><text class="s w" x="61.0" y="227.0" text-anchor="middle">policy, trained</text><path class="ar" marker-end="url(#KA)" d="M124 212.0H158.5"/><text class="lab" x="142.0" y="204.0" text-anchor="middle">a</text><rect class="bu" x="160" y="182" width="152" height="60" rx="9"/><text class="m k" x="236.0" y="209.0" text-anchor="middle">μ<tspan font-size="0.68em" dy="0.3em">ω</tspan><tspan dy="-0.3em">(s, a)</tspan></text><text class="s k" x="236.0" y="227.0" text-anchor="middle">same critic</text><text class="eq" x="350.0" y="217.0" text-anchor="middle">≈</text><text class="verb" x="350.0" y="235.0" text-anchor="middle">match</text><rect class="bz" x="388" y="182" width="162" height="60" rx="9"/><circle cx="445.0" cy="203.0" r="6" fill="#fff" stroke="#2BA9CC" stroke-width="1.5"/><circle cx="445.0" cy="203.0" r="2.6" fill="#2BA9CC"/><text class="m" x="478.0" y="209.0" text-anchor="middle"><tspan font-weight="600">z</tspan>(<tspan class="gc" font-style="italic">g</tspan>)</text><text class="s g" x="469.0" y="227.0" text-anchor="middle">commanded goal</text><circle cx="10" cy="270" r="9" fill="#045A8D"/><text class="num" x="10" y="274" text-anchor="middle">3</text><text class="tag" x="25" y="274.2">READOUT</text><path d="M14 318.0l9 -11" stroke="#16181D" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="318.0" r="4.6" fill="#16181D"/><text class="m" x="18" y="344.0" text-anchor="middle">s, a</text><path class="ar" marker-end="url(#KA)" d="M124 316.0H158.5"/><rect class="bu" x="160" y="286" width="152" height="60" rx="9"/><text class="m k" x="236.0" y="313.0" text-anchor="middle">μ<tspan font-size="0.68em" dy="0.3em">ω</tspan><tspan dy="-0.3em">(s, a)</tspan></text><text class="s k" x="236.0" y="331.0" text-anchor="middle">same critic</text><path class="ar" marker-end="url(#KA)" d="M318 316.0H380.5"/><text class="verb" x="351.0" y="308.0" text-anchor="middle">decode</text><defs><clipPath id="KTd"><rect x="388" y="274.0" width="84" height="84" rx="8"/></clipPath></defs><rect x="388" y="274.0" width="84" height="84" rx="8" fill="#F7F9FB"/><g clip-path="url(#KTd)" shape-rendering="crispEdges"><rect x="388.00" y="274.00" width="11.10" height="11.10" fill="#B5CEDD"/><rect x="388.00" y="284.50" width="11.10" height="11.10" fill="#9ABCD1"/><rect x="388.00" y="295.00" width="11.10" height="11.10" fill="#8FB5CC"/><rect x="388.00" y="305.50" width="11.10" height="11.10" fill="#83ADC6"/><rect x="388.00" y="316.00" width="11.10" height="11.10" fill="#74A4C0"/><rect x="388.00" y="326.50" width="11.10" height="11.10" fill="#6499B9"/><rect x="388.00" y="337.00" width="11.10" height="11.10" fill="#528DB0"/><rect x="388.00" y="347.50" width="11.10" height="11.10" fill="#84AEC7"/><rect x="398.50" y="274.00" width="11.10" height="11.10" fill="#9ABCD1"/><rect x="398.50" y="284.50" width="11.10" height="11.10" fill="#72A2BF"/><rect x="398.50" y="295.00" width="11.10" height="11.10" fill="#6297B8"/><rect x="398.50" y="305.50" width="11.10" height="11.10" fill="#508BAF"/><rect x="398.50" y="316.00" width="11.10" height="11.10" fill="#3B7EA6"/><rect x="398.50" y="326.50" width="11.10" height="11.10" fill="#236F9B"/><rect x="398.50" y="337.00" width="11.10" height="11.10" fill="#095D8F"/><rect x="398.50" y="347.50" width="11.10" height="11.10" fill="#528DB0"/><rect x="409.00" y="274.00" width="11.10" height="11.10" fill="#A4C3D5"/><rect x="409.00" y="284.50" width="11.10" height="11.10" fill="#81ACC5"/><rect x="409.00" y="295.00" width="11.10" height="11.10" fill="#8FB5CC"/><rect x="409.00" y="305.50" width="11.10" height="11.10" fill="#D9E5ED"/><rect x="409.00" y="316.00" width="11.10" height="11.10" fill="#CEDEE8"/><rect x="409.00" y="326.50" width="11.10" height="11.10" fill="#BED4E1"/><rect x="409.00" y="337.00" width="11.10" height="11.10" fill="#A7C4D7"/><rect x="409.00" y="347.50" width="11.10" height="11.10" fill="#84AEC7"/><rect x="419.50" y="274.00" width="11.10" height="11.10" fill="#ADC8D9"/><rect x="419.50" y="284.50" width="11.10" height="11.10" fill="#8DB4CB"/><rect x="419.50" y="295.00" width="11.10" height="11.10" fill="#ADC8D9"/><rect x="419.50" y="316.00" width="11.10" height="11.10" fill="#D9E5ED"/><rect x="419.50" y="326.50" width="11.10" height="11.10" fill="#CEDEE8"/><rect x="419.50" y="337.00" width="11.10" height="11.10" fill="#BED4E1"/><rect x="419.50" y="347.50" width="11.10" height="11.10" fill="#A7C4D7"/><rect x="430.00" y="274.00" width="11.10" height="11.10" fill="#B4CDDD"/><rect x="430.00" y="284.50" width="11.10" height="11.10" fill="#99BBD0"/><rect x="430.00" y="295.00" width="11.10" height="11.10" fill="#B4CDDD"/><rect x="430.00" y="326.50" width="11.10" height="11.10" fill="#D9E5ED"/><rect x="430.00" y="337.00" width="11.10" height="11.10" fill="#CEDEE8"/><rect x="430.00" y="347.50" width="11.10" height="11.10" fill="#BED4E1"/><rect x="440.50" y="274.00" width="11.10" height="11.10" fill="#BBD2E0"/><rect x="440.50" y="284.50" width="11.10" height="11.10" fill="#A3C2D5"/><rect x="440.50" y="295.00" width="11.10" height="11.10" fill="#BBD2E0"/><rect x="451.00" y="274.00" width="11.10" height="11.10" fill="#C1D6E3"/><rect x="451.00" y="284.50" width="11.10" height="11.10" fill="#ABC8D9"/><rect x="451.00" y="295.00" width="11.10" height="11.10" fill="#C1D6E3"/><rect x="461.50" y="274.00" width="11.10" height="11.10" fill="#C7D9E5"/><rect x="461.50" y="284.50" width="11.10" height="11.10" fill="#B3CDDC"/><rect x="461.50" y="295.00" width="11.10" height="11.10" fill="#C7D9E5"/></g><g stroke="#8A8F98" stroke-width="3.2" stroke-linecap="round"><line x1="409.0" y1="305.5" x2="468.9" y2="305.5"/><line x1="409.0" y1="305.5" x2="409.0" y2="347.5"/><line x1="440.5" y1="326.5" x2="440.5" y2="354.9"/></g><rect x="388" y="274.0" width="84" height="84" rx="8" fill="none" stroke="#C9CDD3" stroke-width="1.5"/><path d="M403.8 342.2V331.8" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M403.8 342.2V331.8" stroke="#16181D" stroke-width="2" stroke-linecap="round"/><circle cx="403.8" cy="342.2" r="4.6" fill="#16181D" stroke="#fff" stroke-width="1.6"/><text class="s" x="482" y="313.0" style="font-size:14px;fill:#16181D">goals ahead</text><text class="m" x="482" y="333.0" style="font-size:15px;fill:#4A4F59">ρ̂(· | s, a)</text></svg>
+<svg class="ph" viewBox="0 0 335 352" width="335" height="352" role="img" aria-label="Kerl in three steps. 1, critic: the critic of state and action is regressed onto the fixed random features of a goal reached later on the same trajectory. 2, actor: the policy picks the action whose critic output matches the features of the commanded goal. 3, readout: the same critic is decoded into a map of the goals ahead."><defs><marker id="KP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.5L9 5L1 8.5" fill="none" stroke="#4A4F59" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><rect class="bandk" x="100" y="0" width="92" height="332" rx="10"/><rect class="bandf" x="222" y="0" width="113" height="236" rx="10"/><text class="hd k" x="146.0" y="20" text-anchor="middle" style="letter-spacing:.04em">ONE CRITIC</text><text class="hs" x="146.0" y="37" text-anchor="middle" style="font-size:12px">same network</text><g transform="translate(231.0 9)" fill="none" stroke="#15708A" stroke-width="1.5"><path d="M3 5V3.6a3 3 0 0 1 6 0V5"/><rect x="1" y="5" width="10" height="7.5" rx="1.6" fill="#15708A" stroke="none"/></g><text class="hd f" x="250.0" y="20">FIXED</text><polyline points="301.0,9.00 301.5,9.17 302.0,9.34 302.5,9.50 303.0,9.65 303.5,9.79 304.0,9.92 304.5,10.03 305.0,10.13 305.5,10.20 306.0,10.26 306.5,10.29 307.0,10.30 307.5,10.29 308.0,10.26 308.5,10.20 309.0,10.13 309.5,10.03 310.0,9.92 310.5,9.79 311.0,9.65 311.5,9.50 312.0,9.34 312.5,9.17 313.0,9.00 313.5,8.83 314.0,8.66 314.5,8.50 315.0,8.35 315.5,8.21 316.0,8.08 316.5,7.97 317.0,7.87 317.5,7.80 318.0,7.74 318.5,7.71 319.0,7.70 319.5,7.71 320.0,7.74 320.5,7.80 321.0,7.87 321.5,7.97 322.0,8.08 322.5,8.21 323.0,8.35 323.5,8.50 324.0,8.66 324.5,8.83 325.0,9.00" fill="none" stroke="#2BA9CC" stroke-width="1.1" stroke-linecap="round"/><polyline points="301.0,15.21 301.5,15.29 302.0,15.28 302.5,15.19 303.0,15.01 303.5,14.77 304.0,14.47 304.5,14.14 305.0,13.80 305.5,13.48 306.0,13.19 306.5,12.95 307.0,12.79 307.5,12.71 308.0,12.72 308.5,12.81 309.0,12.99 309.5,13.23 310.0,13.53 310.5,13.86 311.0,14.20 311.5,14.52 312.0,14.81 312.5,15.05 313.0,15.21 313.5,15.29 314.0,15.28 314.5,15.19 315.0,15.01 315.5,14.77 316.0,14.47 316.5,14.14 317.0,13.80 317.5,13.48 318.0,13.19 318.5,12.95 319.0,12.79 319.5,12.71 320.0,12.72 320.5,12.81 321.0,12.99 321.5,13.23 322.0,13.53 322.5,13.86 323.0,14.20 323.5,14.52 324.0,14.81 324.5,15.05 325.0,15.21" fill="none" stroke="#2BA9CC" stroke-width="1.1" stroke-linecap="round"/><polyline points="301.0,19.88 301.5,19.44 302.0,18.94 302.5,18.45 303.0,18.04 303.5,17.78 304.0,17.70 304.5,17.82 305.0,18.12 305.5,18.56 306.0,19.06 306.5,19.55 307.0,19.96 307.5,20.22 308.0,20.30 308.5,20.18 309.0,19.88 309.5,19.44 310.0,18.94 310.5,18.45 311.0,18.04 311.5,17.78 312.0,17.70 312.5,17.82 313.0,18.12 313.5,18.56 314.0,19.06 314.5,19.55 315.0,19.96 315.5,20.22 316.0,20.30 316.5,20.18 317.0,19.88 317.5,19.44 318.0,18.94 318.5,18.45 319.0,18.04 319.5,17.78 320.0,17.70 320.5,17.82 321.0,18.12 321.5,18.56 322.0,19.06 322.5,19.55 323.0,19.96 323.5,20.22 324.0,20.30 324.5,20.18 325.0,19.88" fill="none" stroke="#2BA9CC" stroke-width="1.1" stroke-linecap="round"/><text class="hs" x="278.5" y="37" text-anchor="middle" style="font-size:12px">never trained</text><circle cx="9" cy="60" r="9" fill="#045A8D"/><text class="num" x="9" y="64" text-anchor="middle">1</text><text class="tag" x="24" y="64.2">CRITIC</text><path d="M10 104.0l9 -11" stroke="#16181D" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="104.0" r="4.6" fill="#16181D"/><text class="m" x="14" y="129.0" text-anchor="middle" style="font-size:16px">s, a</text><path class="trail" d="M19 93.0 C30.16 80.6 37.6 101.68 47.519999999999996 94.24 S63.32 100.2 66 97.0"/><circle cx="72" cy="94.0" r="5.5" fill="#6BD1EB" stroke="#2BA9CC" stroke-width="1"/><text class="lab gc" x="72" y="83.0" text-anchor="middle">g<tspan font-size="0.7em" dy="-0.45em">+</tspan></text><path class="ar" marker-end="url(#KP)" d="M84 102.0H104.5"/><rect class="bt" x="106" y="74" width="80" height="56" rx="9"/><text class="m w" x="146.0" y="99.0" text-anchor="middle" style="font-size:16px">μ<tspan font-size="0.68em" dy="0.3em">ω</tspan><tspan dy="-0.3em">(s, a)</tspan></text><text class="s w" x="146.0" y="117.0" text-anchor="middle">trained</text><text class="eq" x="207.0" y="107.0" text-anchor="middle" style="font-size:26px">≈</text><rect class="bz" x="224" y="74" width="109" height="56" rx="9"/><circle cx="251.5" cy="93.0" r="5" fill="#6BD1EB" stroke="#2BA9CC" stroke-width="1"/><text class="m" x="287.5" y="99.0" text-anchor="middle" style="font-size:16px"><tspan font-weight="600">z</tspan>(g<tspan font-size="0.68em" dy="-0.45em">+</tspan><tspan dy="0.45em">)</tspan></text><text class="s g" x="278.5" y="117.0" text-anchor="middle" style="font-size:12px">reached later</text><circle cx="9" cy="156" r="9" fill="#045A8D"/><text class="num" x="9" y="160" text-anchor="middle">2</text><text class="tag" x="24" y="160.2">ACTOR</text><rect class="bt" x="0" y="170" width="86" height="56" rx="9"/><text class="m w" x="43.0" y="195.0" text-anchor="middle" style="font-size:14px">π<tspan font-size="0.68em" dy="0.3em">θ</tspan><tspan dy="-0.3em">(a | s, </tspan><tspan fill="#9FE3F5" font-style="italic">g</tspan>)</text><text class="s w" x="43.0" y="213.0" text-anchor="middle">policy, trained</text><path class="ar" marker-end="url(#KP)" d="M87 198.0H104.5"/><text class="lab" x="97.0" y="190.0" text-anchor="middle" style="font-size:14px">a</text><rect class="bu" x="106" y="170" width="80" height="56" rx="9"/><text class="m k" x="146.0" y="195.0" text-anchor="middle" style="font-size:16px">μ<tspan font-size="0.68em" dy="0.3em">ω</tspan><tspan dy="-0.3em">(s, a)</tspan></text><text class="s k" x="146.0" y="213.0" text-anchor="middle">same critic</text><text class="eq" x="207.0" y="203.0" text-anchor="middle" style="font-size:26px">≈</text><rect class="bz" x="224" y="170" width="109" height="56" rx="9"/><circle cx="254.5" cy="189.0" r="6" fill="#fff" stroke="#2BA9CC" stroke-width="1.5"/><circle cx="254.5" cy="189.0" r="2.6" fill="#2BA9CC"/><text class="m" x="287.5" y="195.0" text-anchor="middle" style="font-size:16px"><tspan font-weight="600">z</tspan>(<tspan class="gc" font-style="italic">g</tspan>)</text><text class="s g" x="278.5" y="213.0" text-anchor="middle" style="font-size:12px">commanded goal</text><circle cx="9" cy="252" r="9" fill="#045A8D"/><text class="num" x="9" y="256" text-anchor="middle">3</text><text class="tag" x="24" y="256.2">READOUT</text><path d="M10 296.0l9 -11" stroke="#16181D" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="296.0" r="4.6" fill="#16181D"/><text class="m" x="14" y="321.0" text-anchor="middle" style="font-size:16px">s, a</text><path class="ar" marker-end="url(#KP)" d="M84 294.0H104.5"/><rect class="bu" x="106" y="266" width="80" height="56" rx="9"/><text class="m k" x="146.0" y="291.0" text-anchor="middle" style="font-size:16px">μ<tspan font-size="0.68em" dy="0.3em">ω</tspan><tspan dy="-0.3em">(s, a)</tspan></text><text class="s k" x="146.0" y="309.0" text-anchor="middle">same critic</text><path class="ar" marker-end="url(#KP)" d="M190 294.0H242.0"/><text class="verb" x="217.75" y="286.0" text-anchor="middle" style="font-size:12.5px">decode</text><defs><clipPath id="KTp"><rect x="247.5" y="249.0" width="78" height="78" rx="8"/></clipPath></defs><rect x="247.5" y="249.0" width="78" height="78" rx="8" fill="#F7F9FB"/><g clip-path="url(#KTp)" shape-rendering="crispEdges"><rect x="247.50" y="249.00" width="10.35" height="10.35" fill="#B5CEDD"/><rect x="247.50" y="258.75" width="10.35" height="10.35" fill="#9ABCD1"/><rect x="247.50" y="268.50" width="10.35" height="10.35" fill="#8FB5CC"/><rect x="247.50" y="278.25" width="10.35" height="10.35" fill="#83ADC6"/><rect x="247.50" y="288.00" width="10.35" height="10.35" fill="#74A4C0"/><rect x="247.50" y="297.75" width="10.35" height="10.35" fill="#6499B9"/><rect x="247.50" y="307.50" width="10.35" height="10.35" fill="#528DB0"/><rect x="247.50" y="317.25" width="10.35" height="10.35" fill="#84AEC7"/><rect x="257.25" y="249.00" width="10.35" height="10.35" fill="#9ABCD1"/><rect x="257.25" y="258.75" width="10.35" height="10.35" fill="#72A2BF"/><rect x="257.25" y="268.50" width="10.35" height="10.35" fill="#6297B8"/><rect x="257.25" y="278.25" width="10.35" height="10.35" fill="#508BAF"/><rect x="257.25" y="288.00" width="10.35" height="10.35" fill="#3B7EA6"/><rect x="257.25" y="297.75" width="10.35" height="10.35" fill="#236F9B"/><rect x="257.25" y="307.50" width="10.35" height="10.35" fill="#095D8F"/><rect x="257.25" y="317.25" width="10.35" height="10.35" fill="#528DB0"/><rect x="267.00" y="249.00" width="10.35" height="10.35" fill="#A4C3D5"/><rect x="267.00" y="258.75" width="10.35" height="10.35" fill="#81ACC5"/><rect x="267.00" y="268.50" width="10.35" height="10.35" fill="#8FB5CC"/><rect x="267.00" y="278.25" width="10.35" height="10.35" fill="#D9E5ED"/><rect x="267.00" y="288.00" width="10.35" height="10.35" fill="#CEDEE8"/><rect x="267.00" y="297.75" width="10.35" height="10.35" fill="#BED4E1"/><rect x="267.00" y="307.50" width="10.35" height="10.35" fill="#A7C4D7"/><rect x="267.00" y="317.25" width="10.35" height="10.35" fill="#84AEC7"/><rect x="276.75" y="249.00" width="10.35" height="10.35" fill="#ADC8D9"/><rect x="276.75" y="258.75" width="10.35" height="10.35" fill="#8DB4CB"/><rect x="276.75" y="268.50" width="10.35" height="10.35" fill="#ADC8D9"/><rect x="276.75" y="288.00" width="10.35" height="10.35" fill="#D9E5ED"/><rect x="276.75" y="297.75" width="10.35" height="10.35" fill="#CEDEE8"/><rect x="276.75" y="307.50" width="10.35" height="10.35" fill="#BED4E1"/><rect x="276.75" y="317.25" width="10.35" height="10.35" fill="#A7C4D7"/><rect x="286.50" y="249.00" width="10.35" height="10.35" fill="#B4CDDD"/><rect x="286.50" y="258.75" width="10.35" height="10.35" fill="#99BBD0"/><rect x="286.50" y="268.50" width="10.35" height="10.35" fill="#B4CDDD"/><rect x="286.50" y="297.75" width="10.35" height="10.35" fill="#D9E5ED"/><rect x="286.50" y="307.50" width="10.35" height="10.35" fill="#CEDEE8"/><rect x="286.50" y="317.25" width="10.35" height="10.35" fill="#BED4E1"/><rect x="296.25" y="249.00" width="10.35" height="10.35" fill="#BBD2E0"/><rect x="296.25" y="258.75" width="10.35" height="10.35" fill="#A3C2D5"/><rect x="296.25" y="268.50" width="10.35" height="10.35" fill="#BBD2E0"/><rect x="306.00" y="249.00" width="10.35" height="10.35" fill="#C1D6E3"/><rect x="306.00" y="258.75" width="10.35" height="10.35" fill="#ABC8D9"/><rect x="306.00" y="268.50" width="10.35" height="10.35" fill="#C1D6E3"/><rect x="315.75" y="249.00" width="10.35" height="10.35" fill="#C7D9E5"/><rect x="315.75" y="258.75" width="10.35" height="10.35" fill="#B3CDDC"/><rect x="315.75" y="268.50" width="10.35" height="10.35" fill="#C7D9E5"/></g><g stroke="#8A8F98" stroke-width="3.0" stroke-linecap="round"><line x1="267.0" y1="278.2" x2="322.6" y2="278.2"/><line x1="267.0" y1="278.2" x2="267.0" y2="317.2"/><line x1="296.2" y1="297.8" x2="296.2" y2="324.1"/></g><rect x="247.5" y="249.0" width="78" height="78" rx="8" fill="none" stroke="#C9CDD3" stroke-width="1.5"/><path d="M262.1 312.4V302.6" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M262.1 312.4V302.6" stroke="#16181D" stroke-width="2" stroke-linecap="round"/><circle cx="262.1" cy="312.4" r="4.6" fill="#16181D" stroke="#fff" stroke-width="1.6"/><text class="s" x="286.5" y="344.0" text-anchor="middle" style="font-size:13px;fill:#16181D">goals ahead</text></svg>
+<figcaption><b>Filled blue is what each step trains.</b> The critic learns the average features of the goals ahead; the actor, with an entropy bonus, picks the action that matches the commanded goal.</figcaption>
+</figure>
+    </div>
+  </div>
+</div>
+  </div>
+</section>
+
+<section id="results" class="sec res">
+  <div class="wrap">
+    <h2 class="res-h2">Empirical results</h2>
+    <div class="res-block" id="sota">
+      <h3 class="res-t"><span class="res-n">1</span>Advance state-of-the-art on the hardest JaxGCRL tasks</h3>
+      <div class="res-switch" role="group" aria-label="Kerl against baselines: choose the view">
+        <button type="button" class="res-sw" data-for="sota-chart" data-view="curves" aria-pressed="false">Curves</button><button type="button" class="res-sw" data-for="sota-chart" data-view="bars" aria-pressed="true">Bars</button>
+      </div>
+      <div class="chart res-chart" id="sota-chart" data-chart="results_sota" data-view="bars"></div>
+      <p class="res-cap"><strong>Kerl outperforms scaled CRL and SRL on 7 of the 10 hardest tasks.</strong> On Humanoid
+        Hardest Maze it spends 340 of 1,000 steps at the goal, against 2 for both baselines, and 500 with 256 layers. Curves: mean and 95% CI over 5 seeds,
+        each method at its best depth. Bars: mean over the last 5 epochs and 5 seeds; the 256-layer bar is a single run at the end of its
+        training (1.7B steps).</p>
+    </div>
+  </div>
+</section>
+
+<section id="depth" class="sec res res-cont">
+  <div class="wrap">
+    <div class="res-block">
+      <h3 class="res-t"><span class="res-n">2</span>Scaling network depth unlocks performance gains</h3>
+      <div class="chart res-chart" id="depth-chart" data-chart="results_depth" data-view="curves"></div>
+      <p class="res-cap"><strong>Scaling network depth yields performance gains on all ten tasks.</strong> Actor and
+        critic are deepened together at width 256. From 4 to 64 layers, Humanoid Big Maze goes from 5 to 399 steps at the goal
+        (85&times;); on Humanoid Hardest Maze, 4 layers stay below 1 while 64 layers reach 173. Mean and &plusmn;1 std over 5 seeds.</p>
+    </div>
+  </div>
+</section>
+
+<section id="deeper" class="sec res res-cont">
+  <div class="wrap">
+    <div class="res-stack">
+      <div class="res-block" id="frontier" data-optional="show2B">
+        <h3 class="res-t"><span class="res-n">3</span>Pushing Humanoid Hardest Maze even deeper and up to 2 billion steps</h3>
+        <div class="chart res-chart" data-chart="frontier_2b"></div>
+        <p class="res-cap"><strong>Kerl keeps improving with deeper networks and longer training.</strong> On Humanoid
+          Hardest Maze, the hardest task, 128- and 256-layer agents trained beyond the 1.7B steps keep improving, and the
+          256-layer agent climbs fastest. Curves show the running mean.</p>
+      </div>
+      <div class="res-block" id="critic">
+        <h3 class="res-t"><span class="res-n">4</span>Deepen the critic first</h3>
+        <div class="chart res-chart" data-chart="critic_heatmap"></div>
+        <p class="res-cap"><strong>A deep critic matters more than a deep actor.</strong> With a 4-layer critic, a deeper actor changes little;
+          with a 4-layer actor, a 64-layer critic takes Humanoid from 15 to 811. Once the critic is deep, a deeper actor
+          helps too (Ant Hardest Maze, 348 to 665).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="cite" class="sec cite-sec">
+  <div class="wrap">
+    <h2 class="res-h2">Citation</h2>
+    <p class="idea-key-t idea-sub">BibTeX</p>
+    <div class="bib">
+      <button class="bib-copy" id="bib-copy" type="button" aria-label="Copy the BibTeX entry">Copy</button>
+      <pre><code id="bibtex">@inproceedings{nguimatsiatiofack2027kerl,
+  title     = {What Goals Are Ahead? {Kerl}: Kernel Mean Embedding to Scale {RL}},
+  author    = {Nguimatsia Tiofack, Franki and Le Hellard, Theotime and Schramm, Fabian and Carpentier, Justin},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027}
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<section id="team" class="sec team-sec">
+  <div class="wrap">
+    <h2 class="res-h2">Authors</h2>
+    <ul class="team">
+      <li class="team-member"><a href="https://nguimatsia.github.io/" target="_blank" rel="noopener">
+        <picture><source srcset="assets/img/authors/franki_nguimatsia.webp" type="image/webp"><img src="assets/img/authors/franki_nguimatsia.jpg" width="160" height="160" alt="Franki Nguimatsia Tiofack" loading="lazy" decoding="async"></picture>
+        <span class="team-name">Franki<br>Nguimatsia Tiofack</span></a></li>
+      <li class="team-member"><a href="https://theotimelh.github.io/" target="_blank" rel="noopener">
+        <picture><source srcset="assets/img/authors/theotime_le_hellard.webp" type="image/webp"><img src="assets/img/authors/theotime_le_hellard.jpg" width="160" height="160" alt="Theotime Le Hellard" loading="lazy" decoding="async"></picture>
+        <span class="team-name">Theotime<br>Le Hellard</span></a></li>
+      <li class="team-member"><a href="https://fabinsch.github.io/" target="_blank" rel="noopener">
+        <picture><source srcset="assets/img/authors/fabian_schramm.webp" type="image/webp"><img src="assets/img/authors/fabian_schramm.jpg" width="160" height="160" alt="Fabian Schramm" loading="lazy" decoding="async"></picture>
+        <span class="team-name">Fabian<br>Schramm</span></a></li>
+      <li class="team-member"><a href="https://jcarpent.github.io/" target="_blank" rel="noopener">
+        <picture><source srcset="assets/img/authors/justin_carpentier.webp" type="image/webp"><img src="assets/img/authors/justin_carpentier.jpg" width="160" height="160" alt="Justin Carpentier" loading="lazy" decoding="async"></picture>
+        <span class="team-name">Justin<br>Carpentier</span></a></li>
+    </ul>
+    <p class="team-aff">Inria &amp; DI-ENS, PSL Research University, Paris, France</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-in">
+    <p><span class="wordmark">Kerl</span></p>
+  </div>
+</footer>
+
+<script src="assets/js/config.js?v=f8e2ad50"></script>
+<script src="assets/data/kerl_data.js?v=e264ba9b" defer></script>
+<script src="assets/data/frontier_2b.js?v=375ac894" defer></script>
+<script src="assets/js/charts.js?v=93a1f295" defer></script>
+<script src="assets/js/site.js?v=097e66a0" defer></script>
+<script src="assets/js/bento.js?v=00d859ad" defer></script>
+<script src="assets/js/hero_rff.js?v=074bd728" defer></script>
+<script>
+(function () {  /* explainer: no native controls; click, Space or Enter toggles play/pause.
+   Honours prefers-reduced-motion (no autoplay) and pauses while off-screen or in a hidden tab. */
+  var v = document.querySelector('#explainer video'); if (!v) return;
+  var f = v.parentNode, user = false, vis = true;
+  var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (RM) { v.removeAttribute('autoplay'); v.pause(); user = true; }
+  function play() { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+  function sync() {
+    f.classList.toggle('is-paused', v.paused);
+    v.setAttribute('aria-label', (v.paused ? 'Play' : 'Pause') + ' the Kerl explainer video');
+  }
+  function t() { if (v.paused) { user = false; play(); } else { user = true; v.pause(); } }
+  v.addEventListener('play', sync); v.addEventListener('pause', sync);
+  v.addEventListener('click', t);
+  v.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); t(); } });
+  function auto() { if (user) return; if (vis && !document.hidden) { if (v.paused) play(); } else if (!v.paused) v.pause(); }
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; auto(); }).observe(v);
+  document.addEventListener('visibilitychange', auto);
+  sync();
+})();
+</script>
+</body>
+</html>
