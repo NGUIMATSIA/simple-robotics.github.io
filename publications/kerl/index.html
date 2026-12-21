@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What Goals Are Ahead? Kerl: Kernel Mean Embedding to Scale RL</title>
-<!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-5HT3ZT6PP2"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -466,23 +465,37 @@
     v.load();
     if (play) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
   }
+  var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   root.querySelectorAll('.idea-row').forEach(function (row) {
     var env = row.getAttribute('data-env'), v = row.querySelector('video');
+    var dots = Array.prototype.slice.call(row.querySelectorAll('.idea-dot'));
+    var sets = Array.prototype.slice.call(row.querySelectorAll('.idea-set'));
+    var k = '1', auto = !RM;
+    if (auto) v.loop = false;
     if (tier(v) !== '_sm') setSrc(v, env, 1, false);
-    var k = '1';
-    row.querySelectorAll('.idea-dot').forEach(function (d) {
-      d.addEventListener('click', function () {
-        k = d.getAttribute('data-t');
-        row.querySelectorAll('.idea-dot').forEach(function (o) { o.setAttribute('aria-pressed', o === d ? 'true' : 'false'); });
-        setSrc(v, env, k, true);
-      });
+    function show(newEnv, newK) {
+      env = newEnv; k = String(newK); row.setAttribute('data-env', env);
+      dots.forEach(function (o) { o.setAttribute('aria-pressed', o.getAttribute('data-t') === k ? 'true' : 'false'); });
+      sets.forEach(function (o) { o.setAttribute('aria-pressed', o.getAttribute('data-env') === env ? 'true' : 'false'); });
+      setSrc(v, env, k, true);
+    }
+    function stopAuto() { if (auto) { auto = false; v.loop = true; } }
+    v.addEventListener('ended', function () {
+      if (!auto) { v.currentTime = 0; var p = v.play(); if (p && p.catch) p.catch(function () {}); return; }
+      var i = dots.findIndex(function (o) { return o.getAttribute('data-t') === k; });
+      if (i + 1 < dots.length) { show(env, dots[i + 1].getAttribute('data-t')); return; }
+      var j = sets.findIndex(function (o) { return o.getAttribute('data-env') === env; });
+      var next = sets.length ? sets[(j + 1) % sets.length].getAttribute('data-env') : env;
+      show(next, dots[0].getAttribute('data-t'));
     });
-    row.querySelectorAll('.idea-set').forEach(function (b) {
+    dots.forEach(function (d) {
+      d.addEventListener('click', function () { stopAuto(); show(env, d.getAttribute('data-t')); });
+    });
+    sets.forEach(function (b) {
       b.addEventListener('click', function () {
+        stopAuto();
         if (b.getAttribute('aria-pressed') === 'true') return;
-        env = b.getAttribute('data-env'); row.setAttribute('data-env', env);
-        row.querySelectorAll('.idea-set').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
-        setSrc(v, env, k, true);
+        show(b.getAttribute('data-env'), k);
       });
     });
   });
